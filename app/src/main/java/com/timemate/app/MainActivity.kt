@@ -24,8 +24,6 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import java.text.SimpleDateFormat
-import android.icu.text.SimpleDateFormat as IcuSimpleDateFormat
-import android.icu.util.PersianCalendar
 import java.util.Date
 import java.util.Locale
 
@@ -236,10 +234,7 @@ class MainActivity : Activity() {
         return if (isEnglishHome.xor(showAlternateCalendar)) {
             SimpleDateFormat("EEEE, d MMMM yyyy", Locale.US).format(now)
         } else {
-            val persianCalendar = PersianCalendar(Locale("fa", "IR")).apply { time = now }
-            val formatter = IcuSimpleDateFormat("EEEE، d MMMM yyyy", Locale("fa", "IR"))
-            formatter.calendar = persianCalendar
-            formatter.format(now)
+            SimpleDateFormat("EEEE، d MMMM yyyy", Locale.forLanguageTag("fa-IR-u-ca-persian")).format(now)
         }
     }
 
