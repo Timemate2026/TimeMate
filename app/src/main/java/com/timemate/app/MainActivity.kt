@@ -18,7 +18,7 @@ import java.util.Locale
 
 class MainActivity : Activity() {
     private val gold = Color.rgb(218, 181, 108)
-    private val background = Color.rgb(12, 13, 16)
+    private val pageBackground = Color.rgb(12, 13, 16)
     private val surface = Color.rgb(25, 26, 30)
     private val muted = Color.rgb(157, 158, 164)
     private val clockHandler = Handler(Looper.getMainLooper())
@@ -35,13 +35,13 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = background
-        window.navigationBarColor = background
+        window.statusBarColor = pageBackground
+        window.navigationBarColor = pageBackground
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
 
         val scroll = ScrollView(this).apply {
             setFillViewport(true)
-            setBackgroundColor(background)
+            setBackgroundColor(pageBackground)
             isVerticalScrollBarEnabled = false
         }
         val root = LinearLayout(this).apply {
