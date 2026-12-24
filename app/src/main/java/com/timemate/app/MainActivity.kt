@@ -61,7 +61,7 @@ class MainActivity : Activity() {
         }
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val profile = label("✦", 22f, gold, true, Gravity.CENTER).apply {
-            background = rounded(Color.rgb(38, 34, 27), 16)
+            setBackground(rounded(Color.rgb(38, 34, 27), 16))
         }
         header.addView(profile, LinearLayout.LayoutParams(dp(44), dp(44)))
         root.addView(header)
@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         // Clock hero card
         val clockCard = column().apply {
             setPadding(dp(20), dp(20), dp(20), dp(20))
-            background = roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 24)
+            setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 24))
         }
         clockCard.addView(label("زمانِ تو", 13f, gold, true, Gravity.CENTER))
         clockView = label("--:--", 54f, Color.WHITE, true, Gravity.CENTER)
@@ -89,7 +89,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = rounded(surface, 20)
+            setBackground(rounded(surface, 20))
         }
         val yuzziText = column()
         yuzziText.addView(label("یوزی اینجاست! 💚", 17f, Color.WHITE, true, Gravity.START))
@@ -146,7 +146,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = rounded(surface, 18)
+            setBackground(rounded(surface, 18))
             val iconView = label(icon, if (wide) 30f else 25f, gold, false, Gravity.CENTER)
             addView(iconView, LinearLayout.LayoutParams(dp(48), -1))
             val texts = column()
