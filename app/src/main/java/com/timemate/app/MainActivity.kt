@@ -287,16 +287,16 @@ class MainActivity : Activity() {
     private fun showCountdownDurationPicker() {
         if (countdownRunning) return
 
-        val lightBg = Color.rgb(246, 248, 255)
-        val ink = Color.rgb(42, 48, 69)
-        val secondary = Color.rgb(119, 128, 151)
-        val blue = Color.rgb(91, 126, 238)
-        val lavender = Color.rgb(231, 232, 255)
-        window.statusBarColor = lightBg
-        window.navigationBarColor = lightBg
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        }
+        // Keep the existing premium dark-and-gold screen; brighten only the number wheels.
+        val ink = Color.rgb(53, 47, 39)
+        val secondary = muted
+        val goldLight = Color.rgb(245, 224, 177)
+        val champagne = Color.rgb(255, 247, 229)
+        val champagneEdge = Color.rgb(226, 202, 151)
+
+        window.statusBarColor = pageBackground
+        window.navigationBarColor = pageBackground
+        window.decorView.systemUiVisibility = 0
 
         val currentTotalSeconds = countdownDuration / 1000L
         val initialHours = (currentTotalSeconds / 3600L).coerceAtMost(99L).toInt()
@@ -305,7 +305,7 @@ class MainActivity : Activity() {
 
         val root = column().apply {
             setPadding(dp(22), dp(20), dp(22), dp(24))
-            setBackgroundColor(lightBg)
+            setBackgroundColor(pageBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
@@ -313,34 +313,33 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        top.addView(label("‹  بازگشت", 15f, blue, true, Gravity.START).apply {
+        top.addView(label("‹  بازگشت", 15f, gold, true, Gravity.START).apply {
             isClickable = true
             setOnClickListener { showStopwatch() }
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(label("TIMEMATE", 13f, secondary, true, Gravity.END))
+        top.addView(label("TIMEMATE", 13f, muted, true, Gravity.END))
         root.addView(top)
         addGap(root, 28)
 
-        root.addView(label("برای خودت زمان بساز", 25f, ink, true, Gravity.CENTER))
-        root.addView(label("ساعت، دقیقه و ثانیه را انتخاب کن", 13f, secondary, false, Gravity.CENTER))
+        root.addView(label("تنظیم زمان", 25f, Color.WHITE, true, Gravity.CENTER))
+        root.addView(label("ساعت، دقیقه و ثانیه را انتخاب کن", 13f, muted, false, Gravity.CENTER))
         addGap(root, 26)
 
-        val preview = label("", 34f, blue, true, Gravity.CENTER).apply {
+        val preview = label("", 34f, goldLight, true, Gravity.CENTER).apply {
             setPadding(dp(12), dp(18), dp(12), dp(18))
-            setBackground(rounded(Color.WHITE, 22))
-            elevation = dp(3).toFloat()
+            setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 22))
         }
 
         val pickersRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(18), dp(8), dp(18))
-            setBackground(rounded(Color.WHITE, 24))
+            setBackground(rounded(surface, 24))
         }
 
         fun createPicker(max: Int, initial: Int, caption: String): LinearLayout {
             val holder = column().apply { gravity = Gravity.CENTER }
-            holder.addView(label(caption, 12f, secondary, true, Gravity.CENTER))
+            holder.addView(label(caption, 13f, gold, true, Gravity.CENTER))
             val picker = NumberPicker(this).apply {
                 minValue = 0
                 maxValue = max
@@ -348,18 +347,30 @@ class MainActivity : Activity() {
                 wrapSelectorWheel = true
                 setFormatter { value -> String.format(Locale.getDefault(), "%02d", value) }
                 descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
-                setBackground(rounded(lavender, 18))
+                setBackground(rounded(champagne, 18))
+                setPadding(dp(3), dp(4), dp(3), dp(4))
                 setOnLongPressUpdateInterval(80L)
                 try {
                     val paintField = NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
                     paintField.isAccessible = true
-                    (paintField.get(this) as? android.graphics.Paint)?.color = ink
+                    (paintField.get(this) as? android.graphics.Paint)?.apply {
+                        color = ink
+                        textSize = dp(29).toFloat()
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    }
+                    val inputField = NumberPicker::class.java.getDeclaredField("mInputText")
+                    inputField.isAccessible = true
+                    (inputField.get(this) as? EditText)?.apply {
+                        textSize = 29f
+                        setTextColor(ink)
+                        setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
+                    }
                     val dividerField = NumberPicker::class.java.getDeclaredField("mSelectionDivider")
                     dividerField.isAccessible = true
                     dividerField.set(this, android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
                 } catch (_: Exception) { }
             }
-            holder.addView(picker, LinearLayout.LayoutParams(-1, dp(154)))
+            holder.addView(picker, LinearLayout.LayoutParams(-1, dp(178)))
             holder.tag = picker
             return holder
         }
@@ -392,18 +403,18 @@ class MainActivity : Activity() {
         addGap(root, 18)
         root.addView(pickersRow, matchWrap())
         addGap(root, 12)
-        root.addView(label("برای تغییر هر عدد، چرخ مربوط به آن را بالا و پایین بکش.", 12f, secondary, false, Gravity.CENTER))
+        root.addView(label("برای تغییر هر عدد، چرخ مربوط به آن را بالا و پایین بکش.", 12f, muted, false, Gravity.CENTER))
         addGap(root, 24)
 
         val buttons = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        buttons.addView(actionButton("انصراف", Color.WHITE, secondary) {
+        buttons.addView(actionButton("انصراف", surface, Color.WHITE) {
             showStopwatch()
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
         buttons.addView(spaceWidth(12))
-        buttons.addView(actionButton("ثبت زمان  ✓", blue, Color.WHITE) {
+        buttons.addView(actionButton("ثبت زمان  ✓", gold, Color.BLACK) {
             val total = (hoursPicker.value * 3600L + minutesPicker.value * 60L + secondsPicker.value) * 1000L
             if (total > 0L) {
                 countdownDuration = total
