@@ -1,6 +1,10 @@
 package com.timemate.app
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -10,9 +14,14 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.text.InputType
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -30,13 +39,39 @@ class MainActivity : Activity() {
     private var stopwatchElapsed = 0L
     private var stopwatchLapCount = 0
     private var stopwatchScreenOpen = false
+    private var countdownMode = false
+    private var countdownDuration = 60_000L
+    private var countdownStartedAt = 0L
+    private var countdownElapsedBeforePause = 0L
+    private var countdownRunning = false
+    private var countdownAlerted = false
     private lateinit var stopwatchDisplay: TextView
     private lateinit var lapList: LinearLayout
+    private lateinit var countdownDisplay: TextView
+    private lateinit var countdownStatus: TextView
     private val stopwatchTick = object : Runnable {
         override fun run() {
             if (stopwatchScreenOpen && stopwatchRunning) {
                 stopwatchElapsed = SystemClock.elapsedRealtime() - stopwatchBase
                 if (::stopwatchDisplay.isInitialized) stopwatchDisplay.text = formatElapsed(stopwatchElapsed)
+                clockHandler.postDelayed(this, 30)
+            }
+        }
+    }
+
+    private val countdownTick = object : Runnable {
+        override fun run() {
+            if (stopwatchScreenOpen && countdownMode && countdownRunning) {
+                val elapsed = countdownElapsedBeforePause + (SystemClock.elapsedRealtime() - countdownStartedAt)
+                val remaining = countdownDuration - elapsed
+                if (remaining <= 0L && !countdownAlerted) {
+                    countdownAlerted = true
+                    signalCountdownFinished()
+                    if (::countdownStatus.isInitialized) countdownStatus.text = "زمان تعیین‌شده تمام شد؛ شمارش اضافه ادامه دارد"
+                }
+                if (::countdownDisplay.isInitialized) {
+                    countdownDisplay.text = if (remaining >= 0L) formatElapsed(remaining) else "-" + formatElapsed(-remaining)
+                }
                 clockHandler.postDelayed(this, 30)
             }
         }
@@ -155,6 +190,7 @@ class MainActivity : Activity() {
     private fun showStopwatch() {
         stopwatchScreenOpen = true
         clockHandler.removeCallbacks(stopwatchTick)
+        clockHandler.removeCallbacks(countdownTick)
         val root = column().apply {
             setPadding(dp(22), dp(24), dp(22), dp(24))
             setBackgroundColor(pageBackground)
@@ -168,37 +204,159 @@ class MainActivity : Activity() {
         top.addView(back, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(label("TIMEMATE", 14f, muted, true, Gravity.END))
         root.addView(top)
-        addGap(root, 46)
-        root.addView(label("کرنومتر", 24f, Color.WHITE, true, Gravity.CENTER))
-        root.addView(label("زمان را با دقت اندازه بگیر", 13f, muted, false, Gravity.CENTER))
-        addGap(root, 42)
+        addGap(root, 34)
+        root.addView(label("زمان‌سنج", 24f, Color.WHITE, true, Gravity.CENTER))
+        root.addView(label("حالت دلخواهت را انتخاب کن", 13f, muted, false, Gravity.CENTER))
+        addGap(root, 20)
+
+        val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        modes.addView(actionButton("کرنومتر", if (!countdownMode) gold else surface, if (!countdownMode) Color.BLACK else Color.WHITE) {
+            countdownMode = false
+            showStopwatch()
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        modes.addView(spaceWidth(10))
+        modes.addView(actionButton("شمارش معکوس", if (countdownMode) gold else surface, if (countdownMode) Color.BLACK else Color.WHITE) {
+            countdownMode = true
+            showStopwatch()
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        root.addView(modes)
+        addGap(root, 26)
+
         val card = column().apply {
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(28), dp(16), dp(28))
             setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 24))
         }
-        stopwatchDisplay = label(formatElapsed(stopwatchElapsed), 42f, Color.WHITE, true, Gravity.CENTER)
-        card.addView(stopwatchDisplay)
-        card.addView(label("ساعت : دقیقه : ثانیه . صدم", 11f, muted, false, Gravity.CENTER))
+        if (!countdownMode) {
+            stopwatchDisplay = label(formatElapsed(stopwatchElapsed), 42f, Color.WHITE, true, Gravity.CENTER)
+            card.addView(stopwatchDisplay)
+            card.addView(label("ساعت : دقیقه : ثانیه . صدم", 11f, muted, false, Gravity.CENTER))
+        } else {
+            val elapsed = countdownElapsedBeforePause + if (countdownRunning) (SystemClock.elapsedRealtime() - countdownStartedAt) else 0L
+            val remaining = countdownDuration - elapsed
+            countdownDisplay = label(if (remaining >= 0L) formatElapsed(remaining) else "-" + formatElapsed(-remaining), 42f, Color.WHITE, true, Gravity.CENTER)
+            card.addView(countdownDisplay)
+            card.addView(label("زمان تنظیم‌شده: " + formatElapsed(countdownDuration), 12f, gold, false, Gravity.CENTER))
+            countdownStatus = label(if (countdownAlerted) "زمان تمام شده؛ شمارش اضافه فعال است" else "برای تعیین زمان، دکمه تنظیم زمان را بزن", 11f, muted, false, Gravity.CENTER)
+            card.addView(countdownStatus)
+        }
         root.addView(card, matchWrap())
-        addGap(root, 28)
+        addGap(root, 22)
+
+        if (countdownMode) {
+            root.addView(actionButton("تنظیم زمان", surface, gold) { showCountdownDurationDialog() }, LinearLayout.LayoutParams(-1, dp(48)))
+            addGap(root, 10)
+        }
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        controls.addView(actionButton(if (stopwatchRunning) "توقف" else "شروع", gold, Color.BLACK) {
-            if (stopwatchRunning) pauseStopwatch() else startStopwatch()
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        controls.addView(spaceWidth(12))
-        controls.addView(actionButton("دور / ثبت", surface, Color.WHITE) { recordLap() }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        controls.addView(spaceWidth(12))
-        controls.addView(actionButton("بازنشانی", surface, Color.WHITE) { resetStopwatch() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        if (!countdownMode) {
+            controls.addView(actionButton(if (stopwatchRunning) "توقف" else "شروع", gold, Color.BLACK) {
+                if (stopwatchRunning) pauseStopwatch() else startStopwatch()
+            }, LinearLayout.LayoutParams(0, dp(54), 1f))
+            controls.addView(spaceWidth(10))
+            controls.addView(actionButton("دور / ثبت", surface, Color.WHITE) { recordLap() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+            controls.addView(spaceWidth(10))
+            controls.addView(actionButton("بازنشانی", surface, Color.WHITE) { resetStopwatch() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        } else {
+            controls.addView(actionButton(if (countdownRunning) "توقف" else "شروع", gold, Color.BLACK) {
+                if (countdownRunning) pauseCountdown() else startCountdown()
+            }, LinearLayout.LayoutParams(0, dp(54), 1f))
+            controls.addView(spaceWidth(10))
+            controls.addView(actionButton("بازنشانی", surface, Color.WHITE) { resetCountdown() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }
         root.addView(controls)
-        addGap(root, 28)
-        root.addView(label("دورهای ثبت‌شده", 17f, Color.WHITE, true, Gravity.START))
-        addGap(root, 8)
-        lapList = column()
-        val lapsScroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(lapList) }
-        root.addView(lapsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (!countdownMode) {
+            addGap(root, 24)
+            root.addView(label("دورهای ثبت‌شده", 17f, Color.WHITE, true, Gravity.START))
+            addGap(root, 8)
+            lapList = column()
+            val lapsScroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(lapList) }
+            root.addView(lapsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        } else {
+            addGap(root, 18)
+            root.addView(label("پس از رسیدن به صفر، تایمر متوقف نمی‌شود و زمان اضافه را با علامت منفی نشان می‌دهد.", 12f, muted, false, Gravity.CENTER))
+        }
         setContentView(root)
-        if (stopwatchRunning) clockHandler.post(stopwatchTick)
+        if (stopwatchRunning && !countdownMode) clockHandler.post(stopwatchTick)
+        if (countdownRunning && countdownMode) clockHandler.post(countdownTick)
+    }
+
+    private fun showCountdownDurationDialog() {
+        if (countdownRunning) return
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(20), dp(12), dp(20), dp(4))
+        }
+        val minutes = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            hint = "دقیقه"
+            setText((countdownDuration / 60000L).toString())
+            gravity = Gravity.CENTER
+        }
+        val seconds = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            hint = "ثانیه"
+            setText(((countdownDuration % 60000L) / 1000L).toString())
+            gravity = Gravity.CENTER
+        }
+        panel.addView(minutes, LinearLayout.LayoutParams(0, dp(54), 1f))
+        panel.addView(spaceWidth(12))
+        panel.addView(seconds, LinearLayout.LayoutParams(0, dp(54), 1f))
+        AlertDialog.Builder(this)
+            .setTitle("تنظیم زمان شمارش معکوس")
+            .setMessage("مدت زمان را بر حسب دقیقه و ثانیه وارد کن.")
+            .setView(panel)
+            .setNegativeButton("انصراف", null)
+            .setPositiveButton("ثبت") { _, _ ->
+                val m = minutes.text.toString().toLongOrNull() ?: 0L
+                val sec = seconds.text.toString().toLongOrNull() ?: 0L
+                val total = (m * 60L + sec.coerceAtMost(59L)) * 1000L
+                if (total > 0L) {
+                    countdownDuration = total
+                    resetCountdown()
+                } else {
+                    android.widget.Toast.makeText(this, "زمان باید بیشتر از صفر باشد", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }.show()
+    }
+
+    private fun startCountdown() {
+        if (countdownRunning) return
+        countdownStartedAt = SystemClock.elapsedRealtime()
+        countdownRunning = true
+        showStopwatch()
+    }
+
+    private fun pauseCountdown() {
+        if (!countdownRunning) return
+        countdownElapsedBeforePause += SystemClock.elapsedRealtime() - countdownStartedAt
+        countdownRunning = false
+        clockHandler.removeCallbacks(countdownTick)
+        showStopwatch()
+    }
+
+    private fun resetCountdown() {
+        countdownRunning = false
+        countdownElapsedBeforePause = 0L
+        countdownAlerted = false
+        clockHandler.removeCallbacks(countdownTick)
+        showStopwatch()
+    }
+
+    private fun signalCountdownFinished() {
+        try {
+            val tone = ToneGenerator(AudioManager.STREAM_ALARM, 100)
+            tone.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 900)
+            clockHandler.postDelayed({ tone.release() }, 1200)
+        } catch (_: Exception) { }
+        try {
+            val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 350, 180, 350, 180, 600), -1))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(longArrayOf(0, 350, 180, 350, 180, 600), -1)
+            }
+        } catch (_: Exception) { }
     }
 
     private fun actionButton(title: String, bg: Int, fg: Int, action: () -> Unit): TextView =
@@ -247,6 +405,7 @@ class MainActivity : Activity() {
     private fun closeStopwatch() {
         stopwatchScreenOpen = false
         clockHandler.removeCallbacks(stopwatchTick)
+        clockHandler.removeCallbacks(countdownTick)
         setContentView(homeScreen)
     }
 
