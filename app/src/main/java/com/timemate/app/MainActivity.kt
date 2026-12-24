@@ -347,7 +347,6 @@ class MainActivity : Activity() {
                 value = initial.coerceIn(0, max)
                 wrapSelectorWheel = true
                 setFormatter { value -> String.format(Locale.getDefault(), "%02d", value) }
-                textSize = 29f
                 descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
                 setBackground(rounded(lavender, 18))
                 setOnLongPressUpdateInterval(80L)
