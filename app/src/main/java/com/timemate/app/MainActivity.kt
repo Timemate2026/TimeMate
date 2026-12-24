@@ -355,13 +355,13 @@ class MainActivity : Activity() {
                     paintField.isAccessible = true
                     (paintField.get(this) as? android.graphics.Paint)?.apply {
                         color = ink
-                        textSize = dp(42).toFloat()
+                        textSize = dp(56).toFloat()
                         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     }
                     val inputField = NumberPicker::class.java.getDeclaredField("mInputText")
                     inputField.isAccessible = true
                     (inputField.get(this) as? EditText)?.apply {
-                        textSize = 42f
+                        textSize = 56f
                         setTextColor(ink)
                         setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
                     }
