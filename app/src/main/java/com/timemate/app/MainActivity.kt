@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.NumberPicker
 import android.widget.ScrollView
 import android.widget.TextView
 import android.text.InputType
@@ -244,7 +245,7 @@ class MainActivity : Activity() {
         addGap(root, 22)
 
         if (countdownMode) {
-            root.addView(actionButton("تنظیم زمان", surface, gold) { showCountdownDurationDialog() }, LinearLayout.LayoutParams(-1, dp(48)))
+            root.addView(actionButton("تنظیم زمان", surface, gold) { showCountdownDurationPicker() }, LinearLayout.LayoutParams(-1, dp(48)))
             addGap(root, 10)
         }
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -280,43 +281,137 @@ class MainActivity : Activity() {
         if (countdownRunning && countdownMode) clockHandler.post(countdownTick)
     }
 
-    private fun showCountdownDurationDialog() {
+    private fun showCountdownDurationPicker() {
         if (countdownRunning) return
-        val panel = LinearLayout(this).apply {
+
+        val lightBg = Color.rgb(246, 248, 255)
+        val ink = Color.rgb(42, 48, 69)
+        val secondary = Color.rgb(119, 128, 151)
+        val blue = Color.rgb(91, 126, 238)
+        val lavender = Color.rgb(231, 232, 255)
+        window.statusBarColor = lightBg
+        window.navigationBarColor = lightBg
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
+
+        val currentTotalSeconds = countdownDuration / 1000L
+        val initialHours = (currentTotalSeconds / 3600L).coerceAtMost(99L).toInt()
+        val initialMinutes = ((currentTotalSeconds % 3600L) / 60L).toInt()
+        val initialSeconds = (currentTotalSeconds % 60L).toInt()
+
+        val root = column().apply {
+            setPadding(dp(22), dp(20), dp(22), dp(24))
+            setBackgroundColor(lightBg)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+
+        val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(20), dp(12), dp(20), dp(4))
+            gravity = Gravity.CENTER_VERTICAL
         }
-        val minutes = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            hint = "دقیقه"
-            setText((countdownDuration / 60000L).toString())
+        top.addView(label("‹  بازگشت", 15f, blue, true, Gravity.START).apply {
+            isClickable = true
+            setOnClickListener { showStopwatch() }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(label("TIMEMATE", 13f, secondary, true, Gravity.END))
+        root.addView(top)
+        addGap(root, 28)
+
+        root.addView(label("برای خودت زمان بساز", 25f, ink, true, Gravity.CENTER))
+        root.addView(label("ساعت، دقیقه و ثانیه را انتخاب کن", 13f, secondary, false, Gravity.CENTER))
+        addGap(root, 26)
+
+        val preview = label("", 34f, blue, true, Gravity.CENTER).apply {
+            setPadding(dp(12), dp(18), dp(12), dp(18))
+            setBackground(rounded(Color.WHITE, 22))
+            elevation = dp(3).toFloat()
+        }
+
+        val pickersRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(18), dp(8), dp(18))
+            setBackground(rounded(Color.WHITE, 24))
+        }
+
+        fun createPicker(max: Int, initial: Int, caption: String): LinearLayout {
+            val holder = column().apply { gravity = Gravity.CENTER }
+            holder.addView(label(caption, 12f, secondary, true, Gravity.CENTER))
+            val picker = NumberPicker(this).apply {
+                minValue = 0
+                maxValue = max
+                value = initial.coerceIn(0, max)
+                wrapSelectorWheel = true
+                setFormatter { value -> String.format(Locale.getDefault(), "%02d", value) }
+                textSize = 29f
+                descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
+                setBackground(rounded(lavender, 18))
+                setOnLongPressUpdateInterval(80L)
+                try {
+                    val paintField = NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
+                    paintField.isAccessible = true
+                    (paintField.get(this) as? android.graphics.Paint)?.color = ink
+                    val dividerField = NumberPicker::class.java.getDeclaredField("mSelectionDivider")
+                    dividerField.isAccessible = true
+                    dividerField.set(this, android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+                } catch (_: Exception) { }
+            }
+            holder.addView(picker, LinearLayout.LayoutParams(-1, dp(154)))
+            holder.tag = picker
+            return holder
+        }
+
+        val hoursHolder = createPicker(99, initialHours, "ساعت")
+        val minutesHolder = createPicker(59, initialMinutes, "دقیقه")
+        val secondsHolder = createPicker(59, initialSeconds, "ثانیه")
+        val hoursPicker = hoursHolder.tag as NumberPicker
+        val minutesPicker = minutesHolder.tag as NumberPicker
+        val secondsPicker = secondsHolder.tag as NumberPicker
+
+        fun refreshPreview() {
+            preview.text = String.format(Locale.getDefault(), "%02d : %02d : %02d",
+                hoursPicker.value, minutesPicker.value, secondsPicker.value)
+        }
+        val listener = NumberPicker.OnValueChangeListener { _, _, _ -> refreshPreview() }
+        hoursPicker.setOnValueChangedListener(listener)
+        minutesPicker.setOnValueChangedListener(listener)
+        secondsPicker.setOnValueChangedListener(listener)
+        refreshPreview()
+
+        val pickerParams = LinearLayout.LayoutParams(0, -2, 1f)
+        pickersRow.addView(hoursHolder, pickerParams)
+        pickersRow.addView(spaceWidth(5))
+        pickersRow.addView(minutesHolder, pickerParams)
+        pickersRow.addView(spaceWidth(5))
+        pickersRow.addView(secondsHolder, pickerParams)
+
+        root.addView(preview, matchWrap())
+        addGap(root, 18)
+        root.addView(pickersRow, matchWrap())
+        addGap(root, 12)
+        root.addView(label("برای تغییر هر عدد، چرخ مربوط به آن را بالا و پایین بکش.", 12f, secondary, false, Gravity.CENTER))
+        addGap(root, 24)
+
+        val buttons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        val seconds = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            hint = "ثانیه"
-            setText(((countdownDuration % 60000L) / 1000L).toString())
-            gravity = Gravity.CENTER
-        }
-        panel.addView(minutes, LinearLayout.LayoutParams(0, dp(54), 1f))
-        panel.addView(spaceWidth(12))
-        panel.addView(seconds, LinearLayout.LayoutParams(0, dp(54), 1f))
-        AlertDialog.Builder(this)
-            .setTitle("تنظیم زمان شمارش معکوس")
-            .setMessage("مدت زمان را بر حسب دقیقه و ثانیه وارد کن.")
-            .setView(panel)
-            .setNegativeButton("انصراف", null)
-            .setPositiveButton("ثبت") { _, _ ->
-                val m = minutes.text.toString().toLongOrNull() ?: 0L
-                val sec = seconds.text.toString().toLongOrNull() ?: 0L
-                val total = (m * 60L + sec.coerceAtMost(59L)) * 1000L
-                if (total > 0L) {
-                    countdownDuration = total
-                    resetCountdown()
-                } else {
-                    android.widget.Toast.makeText(this, "زمان باید بیشتر از صفر باشد", android.widget.Toast.LENGTH_SHORT).show()
-                }
-            }.show()
+        buttons.addView(actionButton("انصراف", Color.WHITE, secondary) {
+            showStopwatch()
+        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        buttons.addView(spaceWidth(12))
+        buttons.addView(actionButton("ثبت زمان  ✓", blue, Color.WHITE) {
+            val total = (hoursPicker.value * 3600L + minutesPicker.value * 60L + secondsPicker.value) * 1000L
+            if (total > 0L) {
+                countdownDuration = total
+                resetCountdown()
+            } else {
+                android.widget.Toast.makeText(this, "زمان باید بیشتر از صفر باشد", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        root.addView(buttons)
+        setContentView(root)
     }
 
     private fun startCountdown() {
