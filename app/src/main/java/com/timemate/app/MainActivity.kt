@@ -23,6 +23,7 @@ import android.text.InputType
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.icu.util.PersianCalendar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -85,7 +86,7 @@ class MainActivity : Activity() {
     private val clockTick = object : Runnable {
         override fun run() {
             if (::clockView.isInitialized) {
-                clockView.text = SimpleDateFormat("HH:mm:ss", if (isEnglishHome) Locale.US else Locale("fa", "IR")).format(Date())
+                clockView.text = displayDigits(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()))
                 if (::dateView.isInitialized) dateView.text = homeDateText()
             }
             clockHandler.postDelayed(this, 1000)
@@ -123,7 +124,7 @@ class MainActivity : Activity() {
             setBackground(rounded(Color.rgb(38, 34, 27), 16))
         }
         header.addView(profile, LinearLayout.LayoutParams(dp(44), dp(44)))
-        languageToggleView = label("EN", 13f, gold, true, Gravity.CENTER).apply {
+        languageToggleView = label("FA", 13f, gold, true, Gravity.CENTER).apply {
             setBackground(rounded(surface, 14))
             isClickable = true
             isFocusable = true
@@ -231,17 +232,37 @@ class MainActivity : Activity() {
 
     private fun homeDateText(): String {
         val now = Date()
-        return if (isEnglishHome.xor(showAlternateCalendar)) {
-            SimpleDateFormat("EEEE, d MMMM yyyy", Locale.US).format(now)
-        } else {
-            SimpleDateFormat("EEEE، d MMMM yyyy", Locale.forLanguageTag("fa-IR-u-ca-persian")).format(now)
+        val showPersian = !isEnglishHome.xor(showAlternateCalendar)
+        if (!showPersian) {
+            return SimpleDateFormat("EEEE, d MMMM yyyy", Locale.US).format(now)
+        }
+
+        val persian = PersianCalendar().apply { time = now }
+        val weekdays = arrayOf("", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
+        val months = arrayOf(
+            "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+            "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
+        )
+        val weekday = java.util.Calendar.getInstance().apply { time = now }.get(java.util.Calendar.DAY_OF_WEEK)
+        val dayName = weekdays[weekday]
+        val day = persian.get(java.util.Calendar.DAY_OF_MONTH)
+        val month = months[persian.get(java.util.Calendar.MONTH)]
+        val year = persian.get(java.util.Calendar.YEAR)
+        return displayDigits("$dayName، $day $month $year")
+    }
+
+    private fun displayDigits(value: String): String {
+        if (isEnglishHome) return value
+        val persianDigits = charArrayOf('۰','۱','۲','۳','۴','۵','۶','۷','۸','۹')
+        return buildString(value.length) {
+            value.forEach { ch -> append(if (ch in '0'..'9') persianDigits[ch - '0'] else ch) }
         }
     }
 
     private fun updateHomeDateAndLanguage() {
-        if (::languageToggleView.isInitialized) languageToggleView.text = if (isEnglishHome) "FA" else "EN"
+        if (::languageToggleView.isInitialized) languageToggleView.text = if (isEnglishHome) "EN" else "FA"
         if (::dateView.isInitialized) dateView.text = homeDateText()
-        if (::clockView.isInitialized) clockView.text = SimpleDateFormat("HH:mm:ss", if (isEnglishHome) Locale.US else Locale("fa", "IR")).format(Date())
+        if (::clockView.isInitialized) clockView.text = displayDigits(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()))
     }
 
     private fun showStopwatch() {
