@@ -24,6 +24,8 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import java.text.SimpleDateFormat
+import android.icu.text.SimpleDateFormat as IcuSimpleDateFormat
+import android.icu.util.PersianCalendar
 import java.util.Date
 import java.util.Locale
 
@@ -34,6 +36,10 @@ class MainActivity : Activity() {
     private val muted = Color.rgb(157, 158, 164)
     private val clockHandler = Handler(Looper.getMainLooper())
     private lateinit var clockView: TextView
+    private lateinit var dateView: TextView
+    private lateinit var languageToggleView: TextView
+    private var isEnglishHome = false
+    private var showAlternateCalendar = false
     private lateinit var homeScreen: View
     private var stopwatchRunning = false
     private var stopwatchBase = 0L
@@ -81,7 +87,8 @@ class MainActivity : Activity() {
     private val clockTick = object : Runnable {
         override fun run() {
             if (::clockView.isInitialized) {
-                clockView.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+                clockView.text = SimpleDateFormat("HH:mm:ss", if (isEnglishHome) Locale.US else Locale("fa", "IR")).format(Date())
+                if (::dateView.isInitialized) dateView.text = homeDateText()
             }
             clockHandler.postDelayed(this, 1000)
         }
@@ -118,6 +125,18 @@ class MainActivity : Activity() {
             setBackground(rounded(Color.rgb(38, 34, 27), 16))
         }
         header.addView(profile, LinearLayout.LayoutParams(dp(44), dp(44)))
+        languageToggleView = label("EN", 13f, gold, true, Gravity.CENTER).apply {
+            setBackground(rounded(surface, 14))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                isEnglishHome = !isEnglishHome
+                showAlternateCalendar = false
+                updateHomeDateAndLanguage()
+            }
+        }
+        header.addView(spaceWidth(8))
+        header.addView(languageToggleView, LinearLayout.LayoutParams(dp(48), dp(44)))
         root.addView(header)
         addGap(root, 26)
 
@@ -136,6 +155,30 @@ class MainActivity : Activity() {
         clockCard.addView(clockView)
         clockCard.addView(label("هر لحظه، فرصتی تازه است", 12f, Color.rgb(205, 198, 185), false, Gravity.CENTER))
         root.addView(clockCard, matchWrap())
+        addGap(root, 10)
+
+        val dateCard = column().apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(13), dp(16), dp(13))
+            setBackground(rounded(surface, 18))
+        }
+        dateCard.addView(label(if (isEnglishHome) "DATE" else "تاریخ", 11f, gold, true, Gravity.CENTER))
+        dateView = label(homeDateText(), 17f, Color.WHITE, true, Gravity.CENTER)
+        dateCard.addView(dateView)
+        dateCard.addView(label(if (isEnglishHome) "Swipe to view the other calendar" else "برای دیدن تقویم دیگر، به چپ یا راست بکش", 10f, muted, false, Gravity.CENTER))
+        val swipeDetector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: android.view.MotionEvent): Boolean = true
+            override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                if (e1 != null && kotlin.math.abs(e1.x - e2.x) > dp(45) && kotlin.math.abs(velocityX) > dp(80)) {
+                    showAlternateCalendar = !showAlternateCalendar
+                    dateView.text = homeDateText()
+                    return true
+                }
+                return false
+            }
+        })
+        dateCard.setOnTouchListener { _, event -> swipeDetector.onTouchEvent(event); true }
+        root.addView(dateCard, matchWrap())
         addGap(root, 18)
 
         // Yuzzi welcome panel
@@ -187,6 +230,24 @@ class MainActivity : Activity() {
         clockHandler.post(clockTick)
     }
 
+
+    private fun homeDateText(): String {
+        val now = Date()
+        return if (isEnglishHome.xor(showAlternateCalendar)) {
+            SimpleDateFormat("EEEE, d MMMM yyyy", Locale.US).format(now)
+        } else {
+            val persianCalendar = PersianCalendar(Locale("fa", "IR")).apply { time = now }
+            val formatter = IcuSimpleDateFormat("EEEE، d MMMM yyyy", Locale("fa", "IR"))
+            formatter.calendar = persianCalendar
+            formatter.format(now)
+        }
+    }
+
+    private fun updateHomeDateAndLanguage() {
+        if (::languageToggleView.isInitialized) languageToggleView.text = if (isEnglishHome) "FA" else "EN"
+        if (::dateView.isInitialized) dateView.text = homeDateText()
+        if (::clockView.isInitialized) clockView.text = SimpleDateFormat("HH:mm:ss", if (isEnglishHome) Locale.US else Locale("fa", "IR")).format(Date())
+    }
 
     private fun showStopwatch() {
         window.statusBarColor = pageBackground
