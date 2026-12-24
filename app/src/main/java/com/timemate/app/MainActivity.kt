@@ -189,6 +189,9 @@ class MainActivity : Activity() {
 
 
     private fun showStopwatch() {
+        window.statusBarColor = pageBackground
+        window.navigationBarColor = pageBackground
+        window.decorView.systemUiVisibility = 0
         stopwatchScreenOpen = true
         clockHandler.removeCallbacks(stopwatchTick)
         clockHandler.removeCallbacks(countdownTick)
