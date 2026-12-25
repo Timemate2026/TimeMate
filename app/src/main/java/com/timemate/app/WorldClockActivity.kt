@@ -59,7 +59,7 @@ class WorldClockActivity : Activity() {
         val resultScroll=ScrollView(this).apply{isVerticalScrollBarEnabled=false;addView(results)}
         root.addView(resultScroll,LinearLayout.LayoutParams(-1,dp(300)))
         fun populate(q0:String){results.removeAllViews();val q=q0.trim().lowercase(Locale.ROOT)
-            val found=zones.asSequence().filter{id->q.isBlank()||id.lowercase(Locale.ROOT).contains(q)||name(id).lowercase(Locale.ROOT).contains(q)}.take(80).toList()
+            val found=zones.asSequence().filter{id->q.isBlank()||id.lowercase(Locale.ROOT).contains(q)||name(id).lowercase(Locale.ROOT).contains(q)||(try { Locale("",android.icu.util.TimeZone.getRegion(id)).displayCountry.lowercase(Locale.ROOT).contains(q) } catch(_:Exception){ false })}.take(80).toList()
             found.forEach{id->val z=TimeZone.getTimeZone(id);val item=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;layoutDirection=View.LAYOUT_DIRECTION_LTR;setPadding(dp(10),dp(7),dp(10),dp(7));background=shape(Color.rgb(29,40,58),Color.rgb(55,80,110));isClickable=true;setOnClickListener{selectedZone=z;selectedName.text=name(id);selectedTime.text=time(z)}}
                 item.addView(label(name(id),13f,Color.WHITE,true).apply{gravity=Gravity.CENTER_VERTICAL;textAlignment=View.TEXT_ALIGNMENT_VIEW_START},LinearLayout.LayoutParams(0,dp(42),1f))
                 item.addView(label(time(z),14f,Color.rgb(140,225,210),true),LinearLayout.LayoutParams(dp(88),dp(42)))
