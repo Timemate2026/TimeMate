@@ -81,14 +81,14 @@ internal object AlarmScheduler {
         )
     }
 
-    fun scheduleAll(context: Context): Boolean {
+    fun scheduleAll(context: Context, cancelSnoozes: Boolean = false): Boolean {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms()) return false
 
         // Cancel previous scheduled instances before rebuilding the schedule from saved settings.
         for (i in 0 until 500) {
             manager.cancel(pending(context, i))
-            manager.cancel(pending(context, i, true))
+            if (cancelSnoozes) manager.cancel(pending(context, i, true))
         }
         read(context).forEachIndexed { index, alarm ->
             if (alarm.enabled) {
