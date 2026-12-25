@@ -314,22 +314,22 @@ class ReminderActivity : Activity() {
         caption(if (TimeMateCalendarUi.isEnglish(this)) "Date" else "تاریخ")
         lateinit var dateButton: TextView
         dateButton = button(TimeMateCalendarUi.formatDate(this, selected.timeInMillis), Color.rgb(35, 67, 78), Color.rgb(157, 229, 220)) {
-            dateButton.textSize = 18f
-            dateButton.typeface = Typeface.create("sans-serif", Typeface.BOLD)
             TimeMateCalendarUi.show(this, selected.timeInMillis) { chosen ->
                 selected.timeInMillis = chosen
                 dateButton.text = TimeMateCalendarUi.formatDate(this, selected.timeInMillis)
             }
         }
+        dateButton.textSize = 18f
+        dateButton.typeface = Typeface.create("sans-serif", Typeface.BOLD)
         box.addView(dateButton, LinearLayout.LayoutParams(-1, dp(58))); gap(box, 10)
         caption("ساعت")
         lateinit var timeButton: TextView
         timeButton = button(String.format(Locale.US, "%02d:%02d", selected.get(Calendar.HOUR_OF_DAY), selected.get(Calendar.MINUTE)), Color.rgb(58, 48, 82), Color.rgb(211, 190, 255)) {
-            timeButton.textSize = 22f
-            timeButton.typeface = Typeface.create("sans-serif", Typeface.BOLD)
             TimePickerDialog(this, { _, h, m -> selected.set(Calendar.HOUR_OF_DAY, h); selected.set(Calendar.MINUTE, m); timeButton.text = String.format(Locale.US, "%02d:%02d", h, m) },
                 selected.get(Calendar.HOUR_OF_DAY), selected.get(Calendar.MINUTE), true).show()
         }
+        timeButton.textSize = 22f
+        timeButton.typeface = Typeface.create("sans-serif", Typeface.BOLD)
         box.addView(timeButton, LinearLayout.LayoutParams(-1, dp(60))); gap(box, 12)
         caption("تکرار")
         val group = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
