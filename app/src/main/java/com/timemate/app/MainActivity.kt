@@ -244,6 +244,16 @@ class MainActivity : Activity() {
     }
 
 
+    override fun onResume() {
+        super.onResume()
+        // Refresh the alarm screen after returning from medication management,
+        // so the medication badge reflects newly added, enabled, or deleted reminders.
+        if (alarmScreenOpen && !alarmEditorOpen) {
+            showAlarmScreen()
+        }
+    }
+
+
 
     private fun loadAlarmItems() {
         alarmItems.clear()
