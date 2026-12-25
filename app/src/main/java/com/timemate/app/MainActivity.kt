@@ -241,6 +241,10 @@ class MainActivity : Activity() {
         homeScreen = scroll
         setContentView(scroll)
         clockHandler.post(clockTick)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 701)
+        }
+        AlarmScheduler.scheduleAll(this)
     }
 
 
@@ -248,12 +252,31 @@ class MainActivity : Activity() {
         super.onResume()
         // Refresh the alarm screen after returning from medication management,
         // so the medication badge reflects newly added, enabled, or deleted reminders.
+        AlarmScheduler.scheduleAll(this)
         if (alarmScreenOpen && !alarmEditorOpen) {
             showAlarmScreen()
         }
     }
 
 
+
+    private fun syncAlarmSchedules() {
+        if (!AlarmScheduler.scheduleAll(this) &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            !(getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
+        ) {
+            AlertDialog.Builder(this)
+                .setTitle("دسترسی آلارم دقیق")
+                .setMessage("برای اینکه آلارم TimeMate دقیقاً در زمان تعیین‌شده اجرا شود، دسترسی هشدار دقیق را فعال کن.")
+                .setNegativeButton("بعداً", null)
+                .setPositiveButton("فعال‌سازی") { _, _ ->
+                    try {
+                        startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            android.net.Uri.parse("package:$packageName")))
+                    } catch (_: Exception) { }
+                }.show()
+        }
+    }
 
     private fun loadAlarmItems() {
         alarmItems.clear()
@@ -379,6 +402,7 @@ class MainActivity : Activity() {
                 val toggle = actionButton(if (item.enabled) "روشن" else "خاموش", if (item.enabled) Color.rgb(65, 53, 32) else Color.rgb(45, 45, 48), if (item.enabled) gold else muted) {
                     alarmItems[index] = item.copy(enabled = !item.enabled)
                     saveAlarmItems()
+                    syncAlarmSchedules()
                     showAlarmScreen()
                 }
                 card.addView(toggle, LinearLayout.LayoutParams(dp(72), dp(42)))
@@ -399,7 +423,7 @@ class MainActivity : Activity() {
         medicationButton.textSize = 16f
         root.addView(medicationButton, LinearLayout.LayoutParams(-1, dp(56)))
         addGap(root, 12)
-        root.addView(label("تنظیمات صدا، افزایش تدریجی و Snooze در مرحله بعد به هر آلارم متصل می‌شوند.", 11f, muted, false, Gravity.CENTER))
+        root.addView(label("آلارم‌ها در زمان تعیین‌شده اجرا می‌شوند؛ برای عملکرد دقیق، دسترسی هشدارها را فعال کن.", 11f, muted, false, Gravity.CENTER))
         setContentView(root)
     }
 
@@ -602,6 +626,7 @@ class MainActivity : Activity() {
             }
             alarmItems.sortWith(compareBy<AlarmItem> { it.hour }.thenBy { it.minute })
             saveAlarmItems()
+            syncAlarmSchedules()
             showAlarmScreen()
         }
         root.addView(save, LinearLayout.LayoutParams(-1, dp(56)))
@@ -614,6 +639,7 @@ class MainActivity : Activity() {
                     .setPositiveButton("حذف") { _, _ ->
                         if (editIndex != null && editIndex in alarmItems.indices) alarmItems.removeAt(editIndex)
                         saveAlarmItems()
+                        syncAlarmSchedules()
                         showAlarmScreen()
                     }.show()
             }, LinearLayout.LayoutParams(-1, dp(48)))
