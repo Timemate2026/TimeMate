@@ -27,7 +27,7 @@ object TimeMateCalendarUi {
     private val faMonths = arrayOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
     private val enMonths = arrayOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
     private val faWeekdays = arrayOf("ش", "ی", "د", "س", "چ", "پ", "ج")
-    private val enWeekdays = arrayOf("S", "M", "T", "W", "T", "F", "S")
+    private val enWeekdays = arrayOf("Sa", "Su", "Mo", "Tu", "We", "Th", "Fr")
 
     fun isEnglish(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENGLISH, false)
