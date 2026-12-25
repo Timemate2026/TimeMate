@@ -280,7 +280,7 @@ class AlarmRingingActivity : Activity() {
             setBackgroundColor(Color.rgb(218, 181, 108))
             setOnClickListener {
                 AlarmScheduler.scheduleSnooze(this@AlarmRingingActivity, alarmIndex, current.snoozeMinutes)
-                finishRinging()
+                finishRinging(cancelPendingSnooze = false)
             }
         }
         val dismiss = TextView(this).apply {
@@ -330,9 +330,9 @@ class AlarmRingingActivity : Activity() {
         }
     }
 
-    private fun finishRinging() {
+    private fun finishRinging(cancelPendingSnooze: Boolean = true) {
         AlarmScheduler.dismissNotification(this, alarmIndex)
-        AlarmScheduler.cancelSnooze(this, alarmIndex)
+        if (cancelPendingSnooze) AlarmScheduler.cancelSnooze(this, alarmIndex)
         finish()
     }
 
