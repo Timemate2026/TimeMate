@@ -22,8 +22,6 @@ class WorldClockActivity : Activity() {
     private lateinit var selectedZone: TimeZone
     private lateinit var selectedName: TextView
     private lateinit var selectedTime: TextView
-    private lateinit var localTime: TextView
-    private lateinit var localName: TextView
     private lateinit var results: LinearLayout
 
     private val zones by lazy {
@@ -216,8 +214,6 @@ class WorldClockActivity : Activity() {
 
     private val ticker = object : Runnable {
         override fun run() {
-            if (::localTime.isInitialized) localTime.text = time(TimeZone.getDefault())
-            if (::localName.isInitialized) localName.text = name(TimeZone.getDefault().id)
             if (::selectedTime.isInitialized) selectedTime.text = time(selectedZone)
             handler.postDelayed(this, 1000)
         }
@@ -257,19 +253,6 @@ class WorldClockActivity : Activity() {
         root.addView(label("زمان شهرهای دنیا، در یک نگاه", 13f, Color.rgb(160, 180, 200)).apply {
             gravity = Gravity.RIGHT
         })
-
-        val local = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            background = shape(Color.rgb(35, 58, 79), Color.rgb(86, 139, 170))
-        }
-        local.addView(label("ساعت محلی دستگاه", 14f, Color.rgb(175, 220, 230), true))
-        localTime = label("--:--:--", 42f, Color.WHITE, true)
-        local.addView(localTime)
-        localName = label(name(TimeZone.getDefault().id), 13f, Color.rgb(195, 215, 225))
-        local.addView(localName)
-        root.addView(local, LinearLayout.LayoutParams(-1, dp(152)).apply { topMargin = dp(18) })
 
         val chosen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
