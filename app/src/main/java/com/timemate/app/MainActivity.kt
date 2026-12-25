@@ -149,7 +149,7 @@ class MainActivity : Activity() {
             isFocusable = true
             setOnClickListener {
                 isEnglishHome = !isEnglishHome
-                TimeMateCalendarUi.setEnglish(this, isEnglishHome)
+                TimeMateCalendarUi.setEnglish(this@MainActivity, isEnglishHome)
                 showAlternateCalendar = false
                 updateHomeDateAndLanguage()
             }
