@@ -89,42 +89,59 @@ object TimeMateCalendarUi {
 
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         fun picker(): NumberPicker = object : NumberPicker(context) {
-            private val luxuryTextSize = dp(context, 23).toFloat()
+            private val luxuryTextSizePx = android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_SP, 23f, resources.displayMetrics
+            )
             private val luxuryTypeface = Typeface.create("sans-serif", Typeface.BOLD)
 
-            // NumberPicker internally resets its wheel paint and input TextView when
-            // the selected value changes. Reapply the typography immediately before
-            // every draw, after Android has performed that internal reset.
+            // NumberPicker recreates/reconfigures its internal EditText when values or
+            // displayedValues change. Reapply styling at the final drawing/layout stage.
             private fun applyLuxuryTypography() {
                 try {
-                    val sizeField = NumberPicker::class.java.getDeclaredField("mTextSize").apply { isAccessible = true }
-                    sizeField.setFloat(this, luxuryTextSize)
-                } catch (_: Exception) { }
-                try {
-                    val paintField = NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint").apply { isAccessible = true }
-                    (paintField.get(this) as? android.graphics.Paint)?.apply {
-                        color = ink
-                        textSize = luxuryTextSize
-                        typeface = luxuryTypeface
-                        isAntiAlias = true
+                    NumberPicker::class.java.getDeclaredField("mTextSize").apply {
+                        isAccessible = true
+                        setFloat(this@object, luxuryTextSizePx)
                     }
                 } catch (_: Exception) { }
                 try {
-                    val inputField = NumberPicker::class.java.getDeclaredField("mInputText").apply { isAccessible = true }
-                    (inputField.get(this) as? TextView)?.apply {
-                        setTextColor(ink)
-                        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, luxuryTextSize)
-                        typeface = luxuryTypeface
-                        background = null
+                    NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint").apply {
+                        isAccessible = true
+                        (get(this@object) as? android.graphics.Paint)?.apply {
+                            color = ink
+                            textSize = luxuryTextSizePx
+                            typeface = luxuryTypeface
+                            isAntiAlias = true
+                        }
                     }
                 } catch (_: Exception) { }
+                try {
+                    NumberPicker::class.java.getDeclaredField("mInputText").apply {
+                        isAccessible = true
+                        (get(this@object) as? TextView)?.apply {
+                            setTextColor(ink)
+                            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 23f)
+                            typeface = luxuryTypeface
+                            background = null
+                        }
+                    }
+                } catch (_: Exception) { }
+            }
+
+            override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+                super.onLayout(changed, left, top, right, bottom)
+                applyLuxuryTypography()
+                post { applyLuxuryTypography(); invalidate() }
+            }
+
+            override fun dispatchDraw(canvas: android.graphics.Canvas) {
+                // Apply immediately before the internal input TextView is drawn.
+                applyLuxuryTypography()
+                super.dispatchDraw(canvas)
             }
 
             override fun onDraw(canvas: android.graphics.Canvas) {
                 applyLuxuryTypography()
                 super.onDraw(canvas)
-                // Keep the edit/input view styled too, even on Android versions that
-                // draw it separately from the selector wheel.
                 applyLuxuryTypography()
             }
 
@@ -146,7 +163,7 @@ object TimeMateCalendarUi {
                 fun styleChildren(view: View) {
                     if (view is TextView) {
                         view.setTextColor(ink)
-                        view.textSize = 23f
+                        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 23f)
                         view.typeface = Typeface.create("sans-serif", Typeface.BOLD)
                         if (view is android.widget.EditText) {
                             view.setSelectAllOnFocus(false)
@@ -163,7 +180,7 @@ object TimeMateCalendarUi {
                     paintField.isAccessible = true
                     (paintField.get(p) as? android.graphics.Paint)?.apply {
                         color = ink
-                        textSize = dp(context, 23).toFloat()
+                        textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 23f, resources.displayMetrics)
                         typeface = Typeface.create("sans-serif", Typeface.BOLD)
                         isAntiAlias = true
                     }
