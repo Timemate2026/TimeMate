@@ -311,7 +311,7 @@ class AlarmRingingActivity : Activity() {
             textSize = 21f
             setTextColor(gold)
             gravity = Gravity.CENTER
-            setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.MEDIUM)
+            setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
             setPadding(0, dp(5), 0, dp(2))
         }
         root.addView(label, LinearLayout.LayoutParams(-1, -2))
