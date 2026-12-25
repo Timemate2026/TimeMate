@@ -252,7 +252,16 @@ class MainActivity : Activity() {
         super.onResume()
         // Refresh the alarm screen after returning from medication management,
         // so the medication badge reflects newly added, enabled, or deleted reminders.
-        AlarmScheduler.scheduleAll(this)
+        val alarmPrefs = getSharedPreferences("timemate_alarms", Context.MODE_PRIVATE)
+        val needsForceReschedule = alarmPrefs.getBoolean("pending_alarm_reschedule", false)
+        val schedulesReady = if (needsForceReschedule) {
+            AlarmScheduler.scheduleAll(this, force = true, cancelSnoozes = true)
+        } else {
+            AlarmScheduler.scheduleAll(this)
+        }
+        if (schedulesReady && needsForceReschedule) {
+            alarmPrefs.edit().putBoolean("pending_alarm_reschedule", false).apply()
+        }
         if (alarmScreenOpen && !alarmEditorOpen) {
             showAlarmScreen()
         }
@@ -261,7 +270,10 @@ class MainActivity : Activity() {
 
 
     private fun syncAlarmSchedules() {
-        if (!AlarmScheduler.scheduleAll(this, force = true, cancelSnoozes = true) &&
+        val scheduled = AlarmScheduler.scheduleAll(this, force = true, cancelSnoozes = true)
+        getSharedPreferences("timemate_alarms", Context.MODE_PRIVATE).edit()
+            .putBoolean("pending_alarm_reschedule", !scheduled).apply()
+        if (!scheduled &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             !(getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
         ) {
