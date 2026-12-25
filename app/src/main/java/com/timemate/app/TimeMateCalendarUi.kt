@@ -7,7 +7,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.icu.util.Calendar
 import android.icu.util.GregorianCalendar
-import android.icu.util.PersianCalendar
 import android.icu.util.TimeZone
 import android.icu.util.ULocale
 import android.view.Gravity
@@ -38,7 +37,7 @@ object TimeMateCalendarUi {
 
     private fun calendar(english: Boolean): Calendar =
         if (english) GregorianCalendar(TimeZone.getDefault(), ULocale.US)
-        else PersianCalendar(TimeZone.getDefault(), ULocale("fa_IR"))
+        else Calendar.getInstance(TimeZone.getDefault(), ULocale("fa_IR@calendar=persian"))
 
     private fun digits(value: String, english: Boolean): String {
         if (english) return value
