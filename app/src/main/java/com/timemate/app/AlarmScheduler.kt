@@ -69,7 +69,7 @@ internal object AlarmScheduler {
         return result
     }
 
-    private fun pending(context: Context, index: Int, snooze: Boolean = false): PendingIntent {
+    private fun pending(context: Context, index: Int, snooze: Boolean = false, flags: Int = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE): PendingIntent {
         val intent = Intent(context, AlarmFireReceiver::class.java).apply {
             action = ACTION_FIRE
             putExtra("alarm_index", index)
@@ -77,23 +77,32 @@ internal object AlarmScheduler {
         }
         return PendingIntent.getBroadcast(
             context, if (snooze) SNOOZE_OFFSET + index else index, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            flags
         )
     }
 
-    fun scheduleAll(context: Context, cancelSnoozes: Boolean = false): Boolean {
+    fun scheduleAll(context: Context, force: Boolean = false, cancelSnoozes: Boolean = false): Boolean {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms()) return false
 
-        // Cancel previous scheduled instances before rebuilding the schedule from saved settings.
-        for (i in 0 until 500) {
-            manager.cancel(pending(context, i))
-            if (cancelSnoozes) manager.cancel(pending(context, i, true))
+        // Rebuild schedules only after an edit; ordinary app resumes must not move an imminent alarm.
+        if (force) {
+            for (i in 0 until 500) {
+                manager.cancel(pending(context, i))
+                if (cancelSnoozes) manager.cancel(pending(context, i, true))
+            }
         }
         read(context).forEachIndexed { index, alarm ->
             if (alarm.enabled) {
-                val at = nextOccurrence(alarm)
-                manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, index))
+                val existing = if (force) null else pending(
+                    context, index, false, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                )
+                if (existing == null) {
+                    val at = nextOccurrence(alarm)
+                    manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, index))
+                }
+            } else {
+                manager.cancel(pending(context, index))
             }
         }
         return true
