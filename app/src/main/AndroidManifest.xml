@@ -10,6 +10,7 @@
         android:theme="@style/AppTheme"
         android:supportsRtl="true">
         <activity android:name=".ReminderActivity" android:exported="false" />
+        <activity android:name=".WorldClockActivity" android:exported="false" />
         <activity android:name=".GeneralReminderRingingActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTop" />
         <receiver android:name=".GeneralReminderReceiver" android:enabled="true" android:exported="false">
             <intent-filter>
