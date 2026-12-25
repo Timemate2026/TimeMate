@@ -1,0 +1,168 @@
+package com.timemate.app
+
+import android.app.AlertDialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.icu.util.Calendar
+import android.icu.util.GregorianCalendar
+import android.icu.util.PersianCalendar
+import android.icu.util.TimeZone
+import android.icu.util.ULocale
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.NumberPicker
+import android.widget.TextView
+import java.util.Date
+
+/**
+ * Calendar UI for TimeMate. Stored timestamps remain Unix/Gregorian instants;
+ * only the date-entry and date-display calendar follows the app language.
+ */
+object TimeMateCalendarUi {
+    private const val PREFS = "timemate_settings"
+    private const val KEY_ENGLISH = "english"
+    private val faMonths = arrayOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+    private val enMonths = arrayOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+    private val faWeekdays = arrayOf("ش", "ی", "د", "س", "چ", "پ", "ج")
+    private val enWeekdays = arrayOf("S", "M", "T", "W", "T", "F", "S")
+
+    fun isEnglish(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENGLISH, false)
+
+    fun setEnglish(context: Context, english: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENGLISH, english).apply()
+    }
+
+    private fun calendar(english: Boolean): Calendar =
+        if (english) GregorianCalendar(TimeZone.getDefault(), ULocale.US)
+        else PersianCalendar(TimeZone.getDefault(), ULocale("fa_IR"))
+
+    private fun digits(value: String, english: Boolean): String {
+        if (english) return value
+        val fa = charArrayOf('۰','۱','۲','۳','۴','۵','۶','۷','۸','۹')
+        return buildString(value.length) {
+            value.forEach { ch -> append(if (ch in '0'..'9') fa[ch - '0'] else ch) }
+        }
+    }
+
+    fun formatDate(context: Context, millis: Long): String {
+        val english = isEnglish(context)
+        val c = calendar(english).apply { timeInMillis = millis }
+        val year = c.get(Calendar.YEAR)
+        val month = c.get(Calendar.MONTH)
+        val day = c.get(Calendar.DAY_OF_MONTH)
+        val monthName = if (english) enMonths[month.coerceIn(0, 11)] else faMonths[month.coerceIn(0, 11)]
+        return if (english) "$monthName $day, $year" else "${digits(year.toString(), false)}  $monthName  ${digits(day.toString(), false)}"
+    }
+
+    fun show(context: Context, initialMillis: Long, onSelected: (Long) -> Unit) {
+        val english = isEnglish(context)
+        val selected = calendar(english).apply { timeInMillis = initialMillis }
+        val gold = Color.rgb(218, 181, 108)
+        val mint = Color.rgb(119, 225, 201)
+        val bg = Color.rgb(17, 19, 23)
+        val surface = Color.rgb(35, 37, 42)
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = if (english) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(context, 18), dp(context, 16), dp(context, 18), dp(context, 12))
+            background = GradientDrawable().apply {
+                setColor(bg); cornerRadius = dp(context, 22).toFloat()
+                setStroke(dp(context, 1), Color.rgb(91, 76, 52))
+            }
+        }
+        val title = TextView(context).apply {
+            text = if (english) "SELECT DATE" else "انتخاب تاریخ"
+            textSize = 17f; setTextColor(gold); typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(context, 4))
+        }
+        root.addView(title, LinearLayout.LayoutParams(-1, -2))
+        val subtitle = TextView(context).apply {
+            text = if (english) "Gregorian calendar" else "تقویم رسمی هجری شمسی"
+            textSize = 11f; setTextColor(mint); gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(context, 12))
+        }
+        root.addView(subtitle, LinearLayout.LayoutParams(-1, -2))
+
+        val row = LinearLayout(context).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        fun picker(): NumberPicker = NumberPicker(context).apply {
+            setBackground(GradientDrawable().apply { setColor(surface); cornerRadius = dp(context, 12).toFloat() })
+            descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
+            wrapSelectorWheel = true
+            setOnLongPressUpdateInterval(120)
+        }
+        val dayPicker = picker()
+        val monthPicker = picker()
+        val yearPicker = picker()
+        val currentYear = selected.get(Calendar.YEAR)
+        yearPicker.minValue = (currentYear - 100).coerceAtLeast(1)
+        yearPicker.maxValue = currentYear + 100
+        yearPicker.value = currentYear
+        yearPicker.displayedValues = (yearPicker.minValue..yearPicker.maxValue).map { digits(it.toString(), english) }.toTypedArray()
+        monthPicker.minValue = 0
+        monthPicker.maxValue = 11
+        monthPicker.displayedValues = if (english) enMonths else faMonths
+        monthPicker.value = selected.get(Calendar.MONTH)
+        fun refreshDays() {
+            val year = yearPicker.value
+            val month = monthPicker.value
+            val temp = calendar(english).apply {
+                clear()
+                set(Calendar.YEAR, year); set(Calendar.MONTH, month); set(Calendar.DAY_OF_MONTH, 1)
+            }
+            val maxDay = temp.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val old = dayPicker.value.coerceAtMost(maxDay).coerceAtLeast(1)
+            dayPicker.minValue = 1
+            dayPicker.maxValue = maxDay
+            dayPicker.displayedValues = (1..maxDay).map { digits(it.toString(), english) }.toTypedArray()
+            dayPicker.value = old
+        }
+        dayPicker.value = selected.get(Calendar.DAY_OF_MONTH)
+        refreshDays()
+        val ordered = if (english) listOf(dayPicker, monthPicker, yearPicker) else listOf(yearPicker, monthPicker, dayPicker)
+        ordered.forEachIndexed { index, p ->
+            row.addView(p, LinearLayout.LayoutParams(0, dp(context, 150), 1f).apply {
+                if (index != ordered.lastIndex) marginEnd = dp(context, 6)
+            })
+        }
+        yearPicker.setOnValueChangedListener { _, _, _ -> refreshDays() }
+        monthPicker.setOnValueChangedListener { _, _, _ -> refreshDays() }
+        root.addView(row, LinearLayout.LayoutParams(-1, -2))
+        val preview = TextView(context).apply {
+            text = formatDate(context, initialMillis)
+            textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setPadding(0, dp(context, 12), 0, dp(context, 4))
+        }
+        root.addView(preview, LinearLayout.LayoutParams(-1, -2))
+        val dialog = AlertDialog.Builder(context).setView(root)
+            .setNegativeButton(if (english) "Cancel" else "انصراف", null)
+            .setPositiveButton(if (english) "Select" else "انتخاب", null).create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(GradientDrawable().apply { setColor(bg); cornerRadius = dp(context, 22).toFloat() })
+            dialog.window?.setLayout((context.resources.displayMetrics.widthPixels * 0.92f).toInt(), -2)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(gold)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(mint)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+                val result = calendar(english).apply {
+                    clear()
+                    set(Calendar.YEAR, yearPicker.value)
+                    set(Calendar.MONTH, monthPicker.value)
+                    set(Calendar.DAY_OF_MONTH, dayPicker.value)
+                    set(Calendar.HOUR_OF_DAY, selected.get(Calendar.HOUR_OF_DAY))
+                    set(Calendar.MINUTE, selected.get(Calendar.MINUTE))
+                    set(Calendar.SECOND, selected.get(Calendar.SECOND))
+                    set(Calendar.MILLISECOND, selected.get(Calendar.MILLISECOND))
+                }
+                onSelected(result.timeInMillis)
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    fun weekdayLabels(context: Context): List<String> = if (isEnglish(context)) enWeekdays.toList() else faWeekdays.toList()
+    private fun dp(context: Context, value: Int): Int = (value * context.resources.displayMetrics.density + 0.5f).toInt()
+}
