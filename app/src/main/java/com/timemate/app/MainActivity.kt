@@ -646,6 +646,7 @@ class MainActivity : Activity() {
                     showAlarmScreen()
                     true
                 }
+                card.addView(toggle, LinearLayout.LayoutParams(dp(82), dp(46)))
                 card.isClickable = true
                 card.setOnLongClickListener {
                     alarmSelectionMode = true
