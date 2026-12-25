@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private val alarmItems = mutableListOf<AlarmItem>()
     private var alarmScreenOpen = false
     private var alarmEditorOpen = false
+    private var fullScreenPromptShown = false
     private val gold = Color.rgb(218, 181, 108)
     private val pageBackground = Color.rgb(12, 13, 16)
     private val surface = Color.rgb(25, 26, 30)
@@ -250,6 +251,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        requestFullScreenAlarmAccessIfNeeded()
         // Refresh the alarm screen after returning from medication management,
         // so the medication badge reflects newly added, enabled, or deleted reminders.
         val alarmPrefs = getSharedPreferences("timemate_alarms", Context.MODE_PRIVATE)
@@ -268,6 +270,25 @@ class MainActivity : Activity() {
     }
 
 
+
+    private fun requestFullScreenAlarmAccessIfNeeded() {
+        if (Build.VERSION.SDK_INT < 34 || fullScreenPromptShown) return
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (notificationManager.canUseFullScreenIntent()) return
+        fullScreenPromptShown = true
+        AlertDialog.Builder(this)
+            .setTitle("فعال‌سازی نمایش تمام‌صفحه آلارم")
+            .setMessage("برای اینکه هنگام قفل بودن گوشی، صفحه زنگ و صدای آلارم خودکار اجرا شود، دسترسی «تمام‌صفحه» را برای TimeMate فعال کن. بدون این دسترسی ممکن است فقط نوتیفیکیشن نمایش داده شود.")
+            .setNegativeButton("بعداً", null)
+            .setPositiveButton("فعال‌سازی") { _, _ ->
+                try {
+                    startActivity(android.content.Intent(
+                        android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                        android.net.Uri.parse("package:$packageName")
+                    ))
+                } catch (_: Exception) { }
+            }.show()
+    }
 
     private fun syncAlarmSchedules() {
         val scheduled = AlarmScheduler.scheduleAll(this, force = true, cancelSnoozes = true)
