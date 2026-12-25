@@ -242,7 +242,11 @@ class MainActivity : Activity() {
         alarmTile.setOnClickListener { showAlarmScreen() }
         rowOne.addView(alarmTile, LinearLayout.LayoutParams(0, dp(112), 1f))
         rowOne.addView(spaceWidth(10))
-        rowOne.addView(featureTile("📝", "یادآورها", "کارهای مهم"), LinearLayout.LayoutParams(0, dp(112), 1f))
+        val remindersTile = featureTile("📝", "یادآورها", "کارهای مهم")
+        remindersTile.isClickable = true
+        remindersTile.isFocusable = true
+        remindersTile.setOnClickListener { startActivity(Intent(this, ReminderActivity::class.java)) }
+        rowOne.addView(remindersTile, LinearLayout.LayoutParams(0, dp(112), 1f))
         root.addView(rowOne)
         addGap(root, 10)
 
