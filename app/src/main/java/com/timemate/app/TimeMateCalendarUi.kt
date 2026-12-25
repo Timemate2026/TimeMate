@@ -115,13 +115,14 @@ object TimeMateCalendarUi {
             }
             val maxDay = temp.getActualMaximum(Calendar.DAY_OF_MONTH)
             val old = dayPicker.value.coerceAtMost(maxDay).coerceAtLeast(1)
+            dayPicker.displayedValues = null
             dayPicker.minValue = 1
             dayPicker.maxValue = maxDay
             dayPicker.displayedValues = (1..maxDay).map { digits(it.toString(), english) }.toTypedArray()
             dayPicker.value = old
         }
-        dayPicker.value = selected.get(Calendar.DAY_OF_MONTH)
         refreshDays()
+        dayPicker.value = selected.get(Calendar.DAY_OF_MONTH)
         val ordered = if (english) listOf(dayPicker, monthPicker, yearPicker) else listOf(yearPicker, monthPicker, dayPicker)
         ordered.forEachIndexed { index, p ->
             row.addView(p, LinearLayout.LayoutParams(0, dp(context, 150), 1f).apply {
