@@ -45,7 +45,8 @@ internal object AlarmScheduler {
         val volume: Int,
         val gradual: Boolean,
         val vibration: Boolean,
-        val soundName: String
+        val soundName: String,
+        val soundUri: String
     )
 
     fun read(context: Context): MutableList<StoredAlarm> {
@@ -62,7 +63,7 @@ internal object AlarmScheduler {
                     (0 until days.length()).map { days.optInt(it) }.toSet(),
                     o.optInt("snoozeMinutes", 5), o.optInt("volume", 80),
                     o.optBoolean("gradual", true), o.optBoolean("vibration", true),
-                    o.optString("soundName", "پیش‌فرض")
+                    o.optString("soundName", "پیش‌فرض"), o.optString("soundUri", "")
                 ))
             }
         } catch (_: Exception) { }
@@ -366,8 +367,10 @@ class AlarmRingingActivity : Activity() {
     private fun startAlarmSound(current: AlarmScheduler.StoredAlarm) {
         if (current.soundName == "بی‌صدا") return
         try {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val selectedUri = current.soundUri.takeIf { it.isNotBlank() }?.let { android.net.Uri.parse(it) }
+            val uri = selectedUri ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            if (uri == null) return
             player = MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                 setDataSource(this@AlarmRingingActivity, uri)
