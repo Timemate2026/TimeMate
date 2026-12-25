@@ -90,7 +90,7 @@ object TimeMateCalendarUi {
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         fun picker(): NumberPicker = object : NumberPicker(context) {
             private val luxuryTextSizePx = android.util.TypedValue.applyDimension(
-                android.util.TypedValue.COMPLEX_UNIT_SP, 23f, resources.displayMetrics
+                android.util.TypedValue.COMPLEX_UNIT_SP, 23f, context.resources.displayMetrics
             )
             private val luxuryTypeface = Typeface.create("sans-serif", Typeface.BOLD)
 
@@ -107,7 +107,7 @@ object TimeMateCalendarUi {
                 try {
                     NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint").apply {
                         isAccessible = true
-                        (get(this@object) as? android.graphics.Paint)?.apply {
+                        (get(picker) as? android.graphics.Paint)?.apply {
                             color = ink
                             textSize = luxuryTextSizePx
                             typeface = luxuryTypeface
@@ -118,7 +118,7 @@ object TimeMateCalendarUi {
                 try {
                     NumberPicker::class.java.getDeclaredField("mInputText").apply {
                         isAccessible = true
-                        (get(this@object) as? TextView)?.apply {
+                        (get(picker) as? TextView)?.apply {
                             setTextColor(ink)
                             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 23f)
                             typeface = luxuryTypeface
@@ -181,7 +181,7 @@ object TimeMateCalendarUi {
                     paintField.isAccessible = true
                     (paintField.get(p) as? android.graphics.Paint)?.apply {
                         color = ink
-                        textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 23f, resources.displayMetrics)
+                        textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 23f, context.resources.displayMetrics)
                         typeface = Typeface.create("sans-serif", Typeface.BOLD)
                         isAntiAlias = true
                     }
