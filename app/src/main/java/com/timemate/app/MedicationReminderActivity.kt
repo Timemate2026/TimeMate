@@ -421,7 +421,9 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
             MedicationReminderStore.scheduleAll(context)
-            AlarmScheduler.scheduleAll(context, cancelSnoozes = true)
+            val alarmSchedulesReady = AlarmScheduler.scheduleAll(context, force = true, cancelSnoozes = true)
+            context.getSharedPreferences("timemate_alarms", Context.MODE_PRIVATE).edit()
+                .putBoolean("pending_alarm_reschedule", !alarmSchedulesReady).apply()
             return
         }
         if (intent?.action != MedicationReminderStore.ACTION_FIRE) return
