@@ -149,7 +149,7 @@ class GeneralReminderRingingActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
-        else @Suppress("DEPRECATION") run { window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON) }
+        else { @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON) }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
         id = intent.getStringExtra("reminder_id") ?: ""
         val item = ReminderStore.all(this).firstOrNull { it.id == id }
@@ -185,7 +185,7 @@ class GeneralReminderRingingActivity : Activity() {
         try {
             vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
             if (Build.VERSION.SDK_INT >= 26) vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 350, 500), 0))
-            else @Suppress("DEPRECATION") vibrator?.vibrate(longArrayOf(0, 350, 500), 0)
+            else { @Suppress("DEPRECATION") vibrator?.vibrate(longArrayOf(0, 350, 500), 0) }
         } catch (_: Exception) { }
     }
     private fun finishAlert() {
@@ -302,7 +302,8 @@ class ReminderActivity : Activity() {
         val note = field("جزئیات یا یادداشت کوتاه", existing?.note ?: "")
         box.addView(note, LinearLayout.LayoutParams(-1, dp(48))); gap(box, 12)
         caption("تاریخ")
-        val dateButton = button(SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(selected.time), Color.rgb(43, 43, 47), gold) {
+        lateinit var dateButton: TextView
+        dateButton = button(SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(selected.time), Color.rgb(43, 43, 47), gold) {
             DatePickerDialog(this, { _, y, m, d -> selected.set(y, m, d); dateButtonText(dateButton, selected) },
                 selected.get(Calendar.YEAR), selected.get(Calendar.MONTH), selected.get(Calendar.DAY_OF_MONTH)).show()
         }
