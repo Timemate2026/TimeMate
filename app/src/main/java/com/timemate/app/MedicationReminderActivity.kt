@@ -123,9 +123,11 @@ internal object MedicationReminderStore {
 
 class MedicationReminderActivity : Activity() {
     private val bg = Color.rgb(12, 13, 16)
-    private val surface = Color.rgb(25, 26, 30)
-    private val gold = Color.rgb(218, 181, 108)
-    private val muted = Color.rgb(157, 158, 164)
+    private val surface = Color.rgb(29, 34, 42)
+    private val gold = Color.rgb(244, 194, 92)
+    private val muted = Color.rgb(190, 199, 211)
+    private val fieldSurface = Color.rgb(43, 51, 62)
+    private val accentMint = Color.rgb(111, 218, 199)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -173,10 +175,10 @@ class MedicationReminderActivity : Activity() {
         val info = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(13), dp(15), dp(13))
-            background = rounded(Color.rgb(43, 37, 27), 16)
+            background = rounded(Color.rgb(28, 54, 55), 16)
         }
-        info.addView(text("✦  یادآوری هوشمند", 14f, gold, true, Gravity.START))
-        info.addView(text("فاصله و زمان را دقیقاً مطابق دستور پزشک یا داروساز وارد کن. TimeMate برنامه درمانی یا مقدار مصرف را پیشنهاد نمی‌کند.", 11f, Color.rgb(224, 211, 190), false, Gravity.START))
+        info.addView(text("✦  یادآوری هوشمند", 14f, accentMint, true, Gravity.START))
+        info.addView(text("فاصله و زمان را دقیقاً مطابق دستور پزشک یا داروساز وارد کن. TimeMate برنامه درمانی یا مقدار مصرف را پیشنهاد نمی‌کند.", 12f, Color.rgb(225, 241, 238), false, Gravity.START))
         root.addView(info, match())
         gap(root, 22)
 
@@ -281,7 +283,7 @@ class MedicationReminderActivity : Activity() {
                 setSingleLine(true)
                 inputType = if (numeric) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT
                 setPadding(dp(12), dp(10), dp(12), dp(10))
-                background = rounded(Color.rgb(38, 39, 43), 11)
+                background = rounded(fieldSurface, 11)
             }
         }
         fun caption(value: String) { box.addView(text(value, 12f, gold, true, Gravity.START)); gap(box, 5) }
@@ -295,7 +297,7 @@ class MedicationReminderActivity : Activity() {
         val intervalInput = field("عدد فاصله", (existing?.intervalMinutes?.let { if (it % 60 == 0) (it / 60).toString() else it.toString() } ?: "8"), true)
         box.addView(intervalInput, match())
         val unitGroup = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-        val minuteRadio = RadioButton(this).apply { text = "دقیقه"; setTextColor(Color.WHITE); id = View.generateViewId() }
+        val minuteRadio = RadioButton(this).apply { text = "دقیقه"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
         val hourRadio = RadioButton(this).apply { text = "ساعت"; setTextColor(Color.WHITE); id = View.generateViewId() }
         unitGroup.addView(minuteRadio); unitGroup.addView(hourRadio)
         val initiallyHours = existing == null || existing.intervalMinutes % 60 == 0
@@ -319,9 +321,9 @@ class MedicationReminderActivity : Activity() {
 
         caption("شرط پایان یادآور")
         val endGroup = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        val forever = RadioButton(this).apply { text = "تا وقتی خودم غیرفعالش کنم"; setTextColor(Color.WHITE); id = View.generateViewId() }
-        val countOption = RadioButton(this).apply { text = "پس از تعداد مشخصی نوبت"; setTextColor(Color.WHITE); id = View.generateViewId() }
-        val dateOption = RadioButton(this).apply { text = "در تاریخ مشخص"; setTextColor(Color.WHITE); id = View.generateViewId() }
+        val forever = RadioButton(this).apply { text = "تا وقتی خودم غیرفعالش کنم"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
+        val countOption = RadioButton(this).apply { text = "پس از تعداد مشخصی نوبت"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
+        val dateOption = RadioButton(this).apply { text = "در تاریخ مشخص"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
         endGroup.addView(forever); endGroup.addView(countOption); endGroup.addView(dateOption)
         endGroup.check(when (endMode) { 1 -> countOption.id; 2 -> dateOption.id; else -> forever.id })
         endGroup.setOnCheckedChangeListener { _, checked ->
@@ -350,6 +352,12 @@ class MedicationReminderActivity : Activity() {
             .setPositiveButton("ذخیره", null)
             .create()
         dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+            dialog.window?.decorView?.setBackgroundColor(bg)
+            val titleView = dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
+            titleView?.setTextColor(Color.WHITE)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(gold)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(accentMint)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val name = nameInput.text.toString().trim()
                 val amount = intervalInput.text.toString().toIntOrNull()
