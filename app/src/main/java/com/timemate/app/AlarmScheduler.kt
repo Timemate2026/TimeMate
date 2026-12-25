@@ -232,9 +232,9 @@ class AlarmRingingActivity : Activity() {
     private val volumeRamp = object : Runnable {
         override fun run() {
             val current = alarm ?: return
-            val target = (current.volume.coerceIn(0, 100) / 100f)
-            val fraction = if (current.gradual) (volumeStep / 30f).coerceIn(0f, 1f) else 1f
-            val value = (0.03f + (target - 0.03f).coerceAtLeast(0f) * fraction).coerceAtMost(1f)
+            val target = current.volume.coerceIn(0, 100) / 100f
+            val fraction = (volumeStep / 30f).coerceIn(0f, 1f)
+            val value = target * fraction
             try { player?.setVolume(value, value) } catch (_: Exception) { }
             if (volumeStep < 30 && current.gradual) {
                 volumeStep++
@@ -253,59 +253,113 @@ class AlarmRingingActivity : Activity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
-        window.statusBarColor = Color.rgb(12, 13, 16)
-        window.navigationBarColor = Color.rgb(12, 13, 16)
+        window.statusBarColor = Color.rgb(8, 10, 17)
+        window.navigationBarColor = Color.rgb(8, 10, 17)
 
         alarmIndex = intent.getIntExtra("alarm_index", -1)
         alarm = AlarmScheduler.read(this).getOrNull(alarmIndex)
         val current = alarm
         if (current == null) { finish(); return }
 
+        val gold = Color.rgb(224, 190, 122)
+        val muted = Color.rgb(155, 163, 178)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(32, 48, 32, 48)
-            setBackgroundColor(Color.rgb(12, 13, 16))
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(26), dp(34), dp(26), dp(22))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(10, 13, 23), Color.rgb(18, 21, 31), Color.rgb(9, 12, 20))
+            )
         }
-        fun text(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
-            TextView(this).apply {
-                text = value
-                textSize = size
-                setTextColor(color)
-                gravity = Gravity.CENTER
-                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(8, 12, 8, 12)
-            }
-        root.addView(text("TIMEMATE", 16f, Color.rgb(218, 181, 108), true))
-        root.addView(text(String.format(Locale.getDefault(), "%02d:%02d", current.hour, current.minute), 64f, Color.WHITE, true))
-        root.addView(text(current.label, 22f, Color.rgb(218, 181, 108), true))
-        root.addView(text("زمان آلارم فرا رسیده است", 15f, Color.LTGRAY))
-        val snooze = TextView(this).apply {
-            text = "چرت  ${current.snoozeMinutes} دقیقه‌ای"
-            textSize = 18f
+
+        val brand = TextView(this).apply {
+            text = "T I M E M A T E"
+            textSize = 13f
+            letterSpacing = 0.22f
+            setTextColor(gold)
             gravity = Gravity.CENTER
-            setTextColor(Color.BLACK)
-            setPadding(16, 20, 16, 20)
-            setBackgroundColor(Color.rgb(218, 181, 108))
+            setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+            setPadding(0, dp(4), 0, dp(16))
+        }
+        root.addView(brand, LinearLayout.LayoutParams(-1, -2))
+
+        val eyebrow = TextView(this).apply {
+            text = "ALARM"
+            textSize = 11f
+            letterSpacing = 0.28f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, dp(2))
+        }
+        root.addView(eyebrow, LinearLayout.LayoutParams(-1, -2))
+
+        val clock = TextView(this).apply {
+            text = String.format(Locale.getDefault(), "%02d:%02d", current.hour, current.minute)
+            textSize = 68f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            letterSpacing = -0.035f
+            setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL))
+            includeFontPadding = false
+            setPadding(0, dp(3), 0, dp(4))
+        }
+        root.addView(clock, LinearLayout.LayoutParams(-1, -2))
+
+        val label = TextView(this).apply {
+            text = current.label
+            textSize = 21f
+            setTextColor(gold)
+            gravity = Gravity.CENTER
+            setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.MEDIUM)
+            setPadding(0, dp(5), 0, dp(2))
+        }
+        root.addView(label, LinearLayout.LayoutParams(-1, -2))
+
+        val subtitle = TextView(this).apply {
+            text = "زمان بیدار شدنه"
+            textSize = 14f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        root.addView(subtitle, LinearLayout.LayoutParams(-1, -2))
+        root.addView(android.view.View(this), LinearLayout.LayoutParams(1, 0, 1f))
+
+        val snooze = TextView(this).apply {
+            text = "☾   چرت " + current.snoozeMinutes + " دقیقه‌ای"
+            textSize = 17f
+            gravity = Gravity.CENTER
+            setTextColor(gold)
+            setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(31, 34, 44))
+                setCornerRadius(dp(22).toFloat())
+                setStroke(dp(1), Color.rgb(132, 108, 69))
+            }
+            setPadding(dp(18), dp(19), dp(18), dp(19))
+            elevation = dp(3).toFloat()
             setOnClickListener {
                 AlarmScheduler.scheduleSnooze(this@AlarmRingingActivity, alarmIndex, current.snoozeMinutes)
                 finishRinging(cancelPendingSnooze = false)
             }
         }
-        val dismiss = TextView(this).apply {
-            text = "خاموش کردن آلارم"
-            textSize = 18f
+        root.addView(snooze, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(22) })
+
+        val slideTitle = TextView(this).apply {
+            text = "برای خاموش کردن آلارم، بکشید"
+            textSize = 12f
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setPadding(16, 20, 16, 20)
-            setBackgroundColor(Color.rgb(54, 57, 64))
-            setOnClickListener { finishRinging() }
+            setTextColor(muted)
+            setPadding(0, 0, 0, dp(9))
         }
-        root.addView(snooze, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18 })
-        root.addView(dismiss, LinearLayout.LayoutParams(-1, -2))
+        root.addView(slideTitle, LinearLayout.LayoutParams(-1, -2))
+        root.addView(AlarmSlideToDismissView(this) { finishRinging() }, LinearLayout.LayoutParams(-1, dp(104)))
         setContentView(root)
         startAlarmSound(current)
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun startAlarmSound(current: AlarmScheduler.StoredAlarm) {
         if (current.soundName == "بی‌صدا") return
@@ -316,8 +370,8 @@ class AlarmRingingActivity : Activity() {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                 setDataSource(this@AlarmRingingActivity, uri)
                 isLooping = true
-                setVolume(if (current.gradual) 0.03f else current.volume.coerceIn(0, 100) / 100f,
-                    if (current.gradual) 0.03f else current.volume.coerceIn(0, 100) / 100f)
+                val initial = if (current.gradual) 0f else current.volume.coerceIn(0, 100) / 100f
+                setVolume(initial, initial)
                 prepare()
                 start()
             }
@@ -329,9 +383,8 @@ class AlarmRingingActivity : Activity() {
         if (current.vibration) {
             try {
                 vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-                if (Build.VERSION.SDK_INT >= 26) {
-                    vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0))
-                } else {
+                if (Build.VERSION.SDK_INT >= 26) vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0))
+                else {
                     @Suppress("DEPRECATION")
                     vibrator?.vibrate(longArrayOf(0, 500, 500), 0)
                 }
@@ -352,5 +405,99 @@ class AlarmRingingActivity : Activity() {
         player = null
         try { vibrator?.cancel() } catch (_: Exception) { }
         super.onDestroy()
+    }
+}
+
+private class AlarmSlideToDismissView(context: Context, private val onDismiss: () -> Unit) : android.view.View(context) {
+    private val density = resources.displayMetrics.density
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val rect = android.graphics.RectF()
+    private var downX = 0f
+    private var offset = 0f
+    private var dragging = false
+    private var completed = false
+    private val radius = 23f * density
+    private val handleRadius = 27f * density
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        rect.set(2f * density, 2f * density, w - 2f * density, h - 2f * density)
+        paint.shader = android.graphics.LinearGradient(0f, 0f, w, h,
+            intArrayOf(Color.rgb(38, 40, 48), Color.rgb(25, 28, 38)), null, android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(rect, radius, radius, paint)
+        paint.shader = null
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeWidth = 1.2f * density
+        paint.color = Color.rgb(139, 113, 70)
+        canvas.drawRoundRect(rect, radius, radius, paint)
+        paint.style = android.graphics.Paint.Style.FILL
+
+        val centerY = h / 2f
+        val left = 8f * density
+        val right = (w - handleRadius * 2f - 10f * density).coerceAtLeast(left)
+        val handleX = (left + offset).coerceIn(left, right)
+        paint.color = Color.rgb(224, 190, 122)
+        paint.textSize = 13f * density
+        paint.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        paint.textAlign = android.graphics.Paint.Align.CENTER
+        val textX = (handleX + handleRadius * 2f + w) / 2f
+        canvas.drawText(if (completed) "در حال خاموش شدن…" else "برای خاموش کردن بکشید", textX, centerY + 5f * density, paint)
+
+        paint.shader = android.graphics.LinearGradient(handleX, centerY - handleRadius, handleX, centerY + handleRadius,
+            intArrayOf(Color.rgb(244, 218, 164), Color.rgb(194, 151, 83)), null, android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawCircle(handleX + handleRadius, centerY, handleRadius, paint)
+        paint.shader = null
+        paint.color = Color.rgb(25, 27, 34)
+        paint.textSize = 26f * density
+        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        canvas.drawText("›", handleX + handleRadius, centerY + 9f * density, paint)
+    }
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        val w = width.toFloat()
+        val left = 8f * density
+        val right = (w - handleRadius * 2f - 10f * density).coerceAtLeast(left)
+        when (event.action) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                if (completed) return true
+                val handleCenter = left + offset + handleRadius
+                if (event.x < handleCenter - handleRadius - 12f * density || event.x > handleCenter + handleRadius + 12f * density) return false
+                downX = event.x - offset
+                dragging = true
+                parent?.requestDisallowInterceptTouchEvent(true)
+                return true
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (!dragging) return false
+                offset = (event.x - downX).coerceIn(0f, right - left)
+                invalidate()
+                return true
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                if (!dragging) return false
+                dragging = false
+                if (offset >= (right - left) * 0.82f) {
+                    completed = true
+                    offset = right - left
+                    invalidate()
+                    postDelayed({ onDismiss() }, 140)
+                } else {
+                    android.animation.ValueAnimator.ofFloat(offset, 0f).apply {
+                        duration = 180
+                        interpolator = android.view.animation.DecelerateInterpolator()
+                        addUpdateListener {
+                            offset = it.animatedValue as Float
+                            invalidate()
+                        }
+                        start()
+                    }
+                }
+                return true
+            }
+        }
+        return true
     }
 }
