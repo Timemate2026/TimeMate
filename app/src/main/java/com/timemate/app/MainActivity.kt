@@ -370,6 +370,12 @@ class MainActivity : Activity() {
         addButton.textSize = 17f
         root.addView(addButton, LinearLayout.LayoutParams(-1, dp(58)))
         addGap(root, 12)
+        val medicationButton = actionButton("💊   یادآور دارو", surface, gold) {
+            startActivity(android.content.Intent(this, MedicationReminderActivity::class.java))
+        }
+        medicationButton.textSize = 16f
+        root.addView(medicationButton, LinearLayout.LayoutParams(-1, dp(56)))
+        addGap(root, 12)
         root.addView(label("تنظیمات صدا، افزایش تدریجی و Snooze در مرحله بعد به هر آلارم متصل می‌شوند.", 11f, muted, false, Gravity.CENTER))
         setContentView(root)
     }
