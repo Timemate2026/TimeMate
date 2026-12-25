@@ -15,6 +15,14 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.view.WindowManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -417,6 +425,49 @@ class MedicationReminderActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }
 
+class MedicationRingingActivity : Activity() {
+    private var player: MediaPlayer? = null
+    private var vibrator: Vibrator? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var reminderId: String = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+        else { @Suppress("DEPRECATION"); window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON) }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
+        val bgTop = Color.rgb(8, 24, 28); val bgBottom = Color.rgb(10, 15, 22)
+        val mint = Color.rgb(119, 225, 201); val gold = Color.rgb(231, 194, 126); val muted = Color.rgb(171, 190, 194)
+        reminderId = intent.getStringExtra("reminder_id") ?: ""
+        val item = MedicationReminderStore.all(this).firstOrNull { it.id == reminderId }
+        if (item == null) { finish(); return }
+        window.statusBarColor = bgTop; window.navigationBarColor = bgBottom
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(25), dp(42), dp(25), dp(34))
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(bgTop, Color.rgb(13, 35, 38), bgBottom))
+        }
+        root.addView(TextView(this).apply { text = "T I M E M A T E"; textSize = 12f; letterSpacing = 0.22f; gravity = Gravity.CENTER; setTextColor(mint); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }, LinearLayout.LayoutParams(-1, -2))
+        root.addView(TextView(this).apply { text = "MEDICATION REMINDER"; textSize = 10f; letterSpacing = 0.18f; gravity = Gravity.CENTER; setTextColor(muted); setPadding(0, dp(38), 0, dp(8)) }, LinearLayout.LayoutParams(-1, -2))
+        root.addView(TextView(this).apply { text = "✚"; textSize = 38f; gravity = Gravity.CENTER; setTextColor(mint); background = GradientDrawable().apply { setColor(Color.rgb(23, 58, 59)); cornerRadius = dp(32).toFloat(); setStroke(dp(1), Color.rgb(69, 132, 119)) } }, LinearLayout.LayoutParams(dp(88), dp(88)).apply { topMargin = dp(8); bottomMargin = dp(25) })
+        root.addView(TextView(this).apply { text = "زمان یادآوری دارو"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(muted) }, LinearLayout.LayoutParams(-1, -2))
+        root.addView(TextView(this).apply { text = item.name; textSize = 30f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL); setPadding(0, dp(12), 0, dp(8)) }, LinearLayout.LayoutParams(-1, -2))
+        if (item.dose.isNotBlank()) root.addView(TextView(this).apply { text = item.dose; textSize = 17f; gravity = Gravity.CENTER; setTextColor(gold); setPadding(0, 0, 0, dp(8)) }, LinearLayout.LayoutParams(-1, -2))
+        val intervalLabel = if (item.intervalMinutes % 60 == 0) "تکرار هر " + (item.intervalMinutes / 60) + " ساعت" else "تکرار هر " + item.intervalMinutes + " دقیقه"
+        root.addView(TextView(this).apply { text = intervalLabel; textSize = 13f; gravity = Gravity.CENTER; setTextColor(muted); setPadding(0, dp(4), 0, dp(22)) }, LinearLayout.LayoutParams(-1, -2))
+        root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        root.addView(TextView(this).apply { text = "طبق برنامه‌ای که ثبت کرده‌ای، زمان یادآوری فرا رسیده است."; textSize = 13f; gravity = Gravity.CENTER; setTextColor(muted); setPadding(dp(14), dp(16), dp(14), dp(16)); background = GradientDrawable().apply { setColor(Color.rgb(22, 43, 47)); cornerRadius = dp(18).toFloat(); setStroke(dp(1), Color.rgb(57, 91, 87)) } }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
+        root.addView(TextView(this).apply { text = "متوجه شدم  ✓"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(Color.rgb(8, 25, 27)); typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL); background = GradientDrawable().apply { setColor(mint); cornerRadius = dp(20).toFloat() }; setPadding(dp(16), dp(20), dp(16), dp(20)); isClickable = true; isFocusable = true; setOnClickListener { closeReminderAlert() } }, LinearLayout.LayoutParams(-1, -2))
+        setContentView(root); startReminderAlert()
+    }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+    private fun startReminderAlert() {
+        try { val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION); if (uri != null) player = MediaPlayer().apply { setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()); setDataSource(this@MedicationRingingActivity, uri); isLooping = true; setVolume(0.85f, 0.85f); prepare(); start() } } catch (_: Exception) { }
+        try { vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator; if (Build.VERSION.SDK_INT >= 26) vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 450, 450), 0)) else { @Suppress("DEPRECATION"); vibrator?.vibrate(longArrayOf(0, 450, 450), 0) } } catch (_: Exception) { }
+    }
+    private fun closeReminderAlert() { (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(reminderId.hashCode()); finish() }
+    override fun onDestroy() { handler.removeCallbacksAndMessages(null); try { player?.stop() } catch (_: Exception) { }; try { player?.release() } catch (_: Exception) { }; player = null; try { vibrator?.cancel() } catch (_: Exception) { }; super.onDestroy() }
+}
 class MedicationAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
@@ -446,36 +497,26 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
 
     private fun showNotification(context: Context, item: MedicationReminder) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "medication_reminders"
+        val channelId = "medication_reminders_fullscreen_v2"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "یادآور دارو", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "هشدار زمان یادآوری دارو"
+            val channel = NotificationChannel(channelId, "هشدار تمام‌صفحه دارو", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "نمایش فوری هشدار دارو روی صفحه قفل"
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                 enableVibration(true)
-                setSound(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI,
-                    android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
+                setSound(null, null)
             }
             manager.createNotificationChannel(channel)
         }
-        val open = PendingIntent.getActivity(
-            context, item.id.hashCode(),
-            Intent(context, MedicationReminderActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            android.app.Notification.Builder(context, channelId)
-        } else {
-            @Suppress("DEPRECATION")
-            android.app.Notification.Builder(context)
-        }.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        val alertIntent = Intent(context, MedicationRingingActivity::class.java).apply { putExtra("reminder_id", item.id); flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
+        val open = PendingIntent.getActivity(context, item.id.hashCode(), alertIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) android.app.Notification.Builder(context, channelId) else { @Suppress("DEPRECATION"); android.app.Notification.Builder(context) }
+        val built = notification.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("زمان یادآوری دارو 💊")
-            .setContentText(if (item.dose.isBlank()) item.name else "${item.name} • ${item.dose}")
-            .setStyle(android.app.Notification.BigTextStyle().bigText("یادآوری ثبت‌شده برای ${item.name}. طبق دستور پزشک یا داروساز عمل کن."))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .setCategory(android.app.Notification.CATEGORY_ALARM)
-            .setPriority(android.app.Notification.PRIORITY_MAX)
-            .setDefaults(android.app.Notification.DEFAULT_SOUND or android.app.Notification.DEFAULT_VIBRATE)
-            .build()
-        manager.notify(item.id.hashCode(), notification)
+            .setContentText(if (item.dose.isBlank()) item.name else item.name + " • " + item.dose)
+            .setStyle(android.app.Notification.BigTextStyle().bigText("یادآوری ثبت‌شده برای " + item.name + ". طبق دستور پزشک یا داروساز عمل کن."))
+            .setContentIntent(open).setFullScreenIntent(open, true).setOngoing(true).setAutoCancel(false)
+            .setCategory(android.app.Notification.CATEGORY_ALARM).setPriority(android.app.Notification.PRIORITY_MAX)
+            .setVisibility(android.app.Notification.VISIBILITY_PUBLIC).build()
+        manager.notify(item.id.hashCode(), built)
     }
 }
