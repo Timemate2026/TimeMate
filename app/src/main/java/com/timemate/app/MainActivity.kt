@@ -37,6 +37,8 @@ import java.util.Locale
 class MainActivity : Activity() {
     private data class AlarmItem(val hour: Int, val minute: Int, val enabled: Boolean, val label: String, val repeatDays: Set<Int> = emptySet(), val snoozeMinutes: Int = 5, val volume: Int = 80, val gradual: Boolean = true, val vibration: Boolean = true, val soundName: String = "پیش‌فرض")
     private val alarmItems = mutableListOf<AlarmItem>()
+    private var alarmScreenOpen = false
+    private var alarmEditorOpen = false
     private val gold = Color.rgb(218, 181, 108)
     private val pageBackground = Color.rgb(12, 13, 16)
     private val surface = Color.rgb(25, 26, 30)
@@ -279,6 +281,8 @@ class MainActivity : Activity() {
     }
 
     private fun showAlarmScreen() {
+        alarmScreenOpen = true
+        alarmEditorOpen = false
         loadAlarmItems()
         window.statusBarColor = pageBackground
         window.navigationBarColor = pageBackground
@@ -378,6 +382,8 @@ class MainActivity : Activity() {
     }
 
     private fun showAlarmEditor(editIndex: Int?) {
+        alarmScreenOpen = true
+        alarmEditorOpen = true
         val existing = editIndex?.let { alarmItems.getOrNull(it) }
         val now = Calendar.getInstance()
         val initial = existing ?: AlarmItem(now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true, "آلارم")
@@ -436,13 +442,37 @@ class MainActivity : Activity() {
             wrapSelectorWheel = true
             setFormatter { String.format(Locale.US, "%02d", it) }
             descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
-            setBackground(rounded(Color.rgb(38, 36, 31), 14))
+            // High-contrast dark wheel with bright, larger digits.
+            setBackground(rounded(Color.rgb(31, 33, 39), 16))
+            setPadding(dp(4), dp(6), dp(4), dp(6))
+            try {
+                val wheelField = NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
+                wheelField.isAccessible = true
+                (wheelField.get(this) as? android.graphics.Paint)?.apply {
+                    color = Color.rgb(255, 250, 235)
+                    textSize = dp(34).toFloat()
+                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                    isAntiAlias = true
+                }
+                val inputField = NumberPicker::class.java.getDeclaredField("mInputText")
+                inputField.isAccessible = true
+                (inputField.get(this) as? EditText)?.apply {
+                    textSize = 32f
+                    setTextColor(Color.rgb(255, 250, 235))
+                    setHintTextColor(Color.rgb(255, 250, 235))
+                    setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD))
+                    gravity = Gravity.CENTER
+                }
+                val dividerField = NumberPicker::class.java.getDeclaredField("mSelectionDivider")
+                dividerField.isAccessible = true
+                dividerField.set(this, android.graphics.drawable.ColorDrawable(gold))
+            } catch (_: Exception) { }
         }
         val hourPicker = timePicker(initial.hour, 23)
         val minutePicker = timePicker(initial.minute, 59)
-        timeRow.addView(hourPicker, LinearLayout.LayoutParams(dp(104), dp(112)))
+        timeRow.addView(hourPicker, LinearLayout.LayoutParams(dp(116), dp(138)))
         timeRow.addView(label(":", 30f, gold, true, Gravity.CENTER).apply { setPadding(dp(10), 0, dp(10), 0) })
-        timeRow.addView(minutePicker, LinearLayout.LayoutParams(dp(104), dp(112)))
+        timeRow.addView(minutePicker, LinearLayout.LayoutParams(dp(116), dp(138)))
         timeCard.addView(timeRow)
 
         val nameCard = section("عنوان آلارم")
@@ -993,7 +1023,16 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        if (stopwatchScreenOpen) closeStopwatch() else super.onBackPressed()
+        when {
+            alarmEditorOpen -> showAlarmScreen()
+            alarmScreenOpen -> {
+                alarmEditorOpen = false
+                alarmScreenOpen = false
+                setContentView(homeScreen)
+            }
+            stopwatchScreenOpen -> closeStopwatch()
+            else -> super.onBackPressed()
+        }
     }
 
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
