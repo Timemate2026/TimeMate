@@ -510,7 +510,8 @@ class MainActivity : Activity() {
         snoozeCard.addView(label("زمان دلخواه را هم می‌توانیم در نسخه بعد اضافه کنیم.", 10f, muted, false, Gravity.START))
 
         val soundCard = section("صدای زنگ")
-        val soundButton = actionButton("♫   $soundName     تغییر صدا", Color.rgb(43, 43, 47), gold) {
+        lateinit var soundButton: TextView
+        soundButton = actionButton("♫   $soundName     تغییر صدا", Color.rgb(43, 43, 47), gold) {
             val sounds = arrayOf("پیش‌فرض", "آرام", "دیجیتال", "زنگ کلاسیک")
             val selected = sounds.indexOf(soundName).coerceAtLeast(0)
             AlertDialog.Builder(this).setTitle("انتخاب صدای زنگ")
@@ -580,7 +581,7 @@ class MainActivity : Activity() {
                     .setMessage("این آلارم برای همیشه از فهرست حذف می‌شود.")
                     .setNegativeButton("انصراف", null)
                     .setPositiveButton("حذف") { _, _ ->
-                        if (editIndex in alarmItems.indices) alarmItems.removeAt(editIndex!!)
+                        if (editIndex != null && editIndex in alarmItems.indices) alarmItems.removeAt(editIndex)
                         saveAlarmItems()
                         showAlarmScreen()
                     }.show()
