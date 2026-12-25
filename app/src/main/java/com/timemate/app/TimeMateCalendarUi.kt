@@ -230,6 +230,18 @@ object TimeMateCalendarUi {
                 if (p === yearPicker || p === monthPicker) refreshDays()
                 enforcePickerTypography(p)
             }
+            // NumberPicker updates its internal EditText after the value callback and
+            // can restore the platform text size when the wheel settles. Reapply only
+            // after scrolling reaches IDLE, then once more after its input refresh.
+            p.setOnScrollListener { picker, state ->
+                if (state == NumberPicker.OnScrollListener.SCROLL_STATE_IDLE) {
+                    picker.post {
+                        enforcePickerTypography(picker)
+                        picker.postDelayed({ enforcePickerTypography(picker) }, 100)
+                        picker.postDelayed({ enforcePickerTypography(picker) }, 250)
+                    }
+                }
+            }
             enforcePickerTypography(p)
         }
         root.addView(row, LinearLayout.LayoutParams(-1, -2))
