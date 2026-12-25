@@ -262,7 +262,7 @@ class MedicationReminderActivity : Activity() {
     private fun showEditor(existing: MedicationReminder?) {
         var startHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         var startMinute = Calendar.getInstance().get(Calendar.MINUTE)
-        var endAt = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 7); set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 0) }.timeInMillis
+        var endAt = existing?.endAt ?: Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 7); set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 0) }.timeInMillis
         var endMode = existing?.endMode ?: 0
         var selectedEndDate = Calendar.getInstance().apply { timeInMillis = existing?.endAt ?: endAt }
         val box = LinearLayout(this).apply {
@@ -303,7 +303,8 @@ class MedicationReminderActivity : Activity() {
         box.addView(unitGroup); gap(box, 12)
 
         caption("ساعت اولین یادآوری")
-        val startButton = action("◷  ${String.format(Locale.US, "%02d:%02d", existing?.let { Calendar.getInstance().apply { timeInMillis = it.startAt }.get(Calendar.HOUR_OF_DAY) } ?: startHour, existing?.let { Calendar.getInstance().apply { timeInMillis = it.startAt }.get(Calendar.MINUTE) } ?: startMinute)}", Color.rgb(43, 43, 47), gold) {
+        lateinit var startButton: TextView
+        startButton = action("◷  ${String.format(Locale.US, "%02d:%02d", existing?.let { Calendar.getInstance().apply { timeInMillis = it.startAt }.get(Calendar.HOUR_OF_DAY) } ?: startHour, existing?.let { Calendar.getInstance().apply { timeInMillis = it.startAt }.get(Calendar.MINUTE) } ?: startMinute)}", Color.rgb(43, 43, 47), gold) {
             TimePickerDialog(this, { _, h, m ->
                 startHour = h; startMinute = m
                 startButton.text = String.format(Locale.US, "◷  %02d:%02d", h, m)
@@ -329,7 +330,8 @@ class MedicationReminderActivity : Activity() {
         box.addView(endGroup)
         val countInput = field("تعداد کل نوبت‌ها", (existing?.endCount?.takeIf { it > 0 } ?: 10).toString(), true)
         box.addView(countInput, match()); gap(box, 8)
-        val dateButton = action("انتخاب تاریخ پایان", Color.rgb(43, 43, 47), gold) {
+        lateinit var dateButton: TextView
+        dateButton = action("انتخاب تاریخ پایان", Color.rgb(43, 43, 47), gold) {
             DatePickerDialog(this, { _, y, m, d ->
                 selectedEndDate.set(y, m, d, 23, 59, 0)
                 endAt = selectedEndDate.timeInMillis
