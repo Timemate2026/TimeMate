@@ -52,7 +52,7 @@ class WorldClockActivity : Activity() {
         selectedTime=label("--:--:--",38f,Color.rgb(150,235,220),true)
         chosen.addView(selectedName);chosen.addView(selectedTime);root.addView(chosen,LinearLayout.LayoutParams(-1,dp(138)).apply{topMargin=dp(14)})
         root.addView(label("جست‌وجوی کشور یا شهر",15f,Color.WHITE,true).apply{gravity=Gravity.RIGHT;setPadding(0,dp(20),0,dp(8))})
-        val search=EditText(this).apply{hint="مثلاً Tokyo، Germany، New York";textSize=15f;setTextColor(Color.WHITE);setHintTextColor(Color.rgb(150,165,185));singleLine=true;setPadding(dp(14),dp(12),dp(14),dp(12));background=shape(Color.rgb(31,40,57),Color.rgb(78,108,145))}
+        val search=EditText(this).apply{hint="مثلاً Tokyo، Germany، New York";textSize=15f;setTextColor(Color.WHITE);setHintTextColor(Color.rgb(150,165,185));setSingleLine(true);setPadding(dp(14),dp(12),dp(14),dp(12));background=shape(Color.rgb(31,40,57),Color.rgb(78,108,145))}
         root.addView(search,LinearLayout.LayoutParams(-1,dp(54)))
         root.addView(label("برای نمایش ساعت، روی مکان موردنظر بزن",11f,Color.rgb(150,170,190)).apply{gravity=Gravity.RIGHT;setPadding(0,dp(8),0,dp(6))})
         results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
