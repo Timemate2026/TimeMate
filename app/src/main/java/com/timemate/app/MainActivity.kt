@@ -300,24 +300,27 @@ class MainActivity : Activity() {
         header.addView(label("TIMEMATE", 14f, muted, true, Gravity.END))
         root.addView(header)
         addGap(root, 28)
-        root.addView(label("بیدارباش", 28f, Color.WHITE, true, Gravity.START))
-        root.addView(label("برای شروع روزت، زمان مناسب را تنظیم کن.", 13f, muted, false, Gravity.START))
-        addGap(root, 20)
-
-        val summary = LinearLayout(this).apply {
+        val activeCount = alarmItems.count { it.enabled }
+        val titleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 22))
         }
-        val activeCount = alarmItems.count { it.enabled }
-        val summaryText = column()
-        summaryText.addView(label("آلارم‌های فعال", 13f, Color.rgb(220, 207, 183), true, Gravity.START))
-        summaryText.addView(label("$activeCount", 34f, Color.WHITE, true, Gravity.START))
-        summary.addView(summaryText, LinearLayout.LayoutParams(0, -2, 1f))
-        summary.addView(label("⏰", 42f, gold, true, Gravity.CENTER))
-        root.addView(summary, matchWrap())
-        addGap(root, 22)
+        val titleText = column()
+        titleText.addView(label("بیدارباش", 28f, Color.WHITE, true, Gravity.START))
+        titleText.addView(label("برای شروع روزت، زمان مناسب را تنظیم کن.", 13f, muted, false, Gravity.START))
+        titleRow.addView(titleText, LinearLayout.LayoutParams(0, -2, 1f))
+
+        val activeBadge = column().apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(6), dp(9), dp(6))
+            setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 15))
+        }
+        activeBadge.addView(label("⏰", 23f, gold, true, Gravity.CENTER))
+        activeBadge.addView(label("$activeCount", 19f, Color.WHITE, true, Gravity.CENTER))
+        activeBadge.addView(label("فعال", 9f, Color.rgb(220, 207, 183), true, Gravity.CENTER))
+        titleRow.addView(activeBadge, LinearLayout.LayoutParams(dp(66), dp(76)))
+        root.addView(titleRow, matchWrap())
+        addGap(root, 20)
 
         root.addView(label("آلارم‌های من", 18f, Color.WHITE, true, Gravity.START))
         root.addView(label("هر آلارم را جداگانه مدیریت کن", 11f, muted, false, Gravity.START))
