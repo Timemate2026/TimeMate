@@ -5,9 +5,8 @@ import android.content.*
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioAttributes
-import android.media.MediaPlayer
-import android.media.RingtoneManager
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.*
 import android.provider.Settings
@@ -26,7 +25,8 @@ internal data class GeneralReminder(
     val note: String,
     val at: Long,
     val repeat: Int,
-    val enabled: Boolean
+    val enabled: Boolean,
+    val volume: Int = 65
 )
 
 internal object ReminderStore {
@@ -42,7 +42,7 @@ internal object ReminderStore {
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
                 result.add(GeneralReminder(o.optString("id"), o.optString("title"), o.optString("note"),
-                    o.optLong("at"), o.optInt("repeat"), o.optBoolean("enabled", true)))
+                    o.optLong("at"), o.optInt("repeat"), o.optBoolean("enabled", true), o.optInt("volume", 65)))
             }
         } catch (_: Exception) { }
         return result
@@ -51,7 +51,7 @@ internal object ReminderStore {
     fun save(context: Context, items: List<GeneralReminder>) {
         val a = JSONArray()
         items.forEach { a.put(JSONObject().put("id", it.id).put("title", it.title).put("note", it.note)
-            .put("at", it.at).put("repeat", it.repeat).put("enabled", it.enabled)) }
+            .put("at", it.at).put("repeat", it.repeat).put("enabled", it.enabled).put("volume", it.volume)) }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, a.toString()).apply()
     }
 
@@ -143,7 +143,9 @@ class GeneralReminderReceiver : BroadcastReceiver() {
 }
 
 class GeneralReminderRingingActivity : Activity() {
-    private var player: MediaPlayer? = null
+    private var toneGenerator: ToneGenerator? = null
+    private val beepHandler = Handler(Looper.getMainLooper())
+    private var beepTask: Runnable? = null
     private var vibrator: Vibrator? = null
     private var id = ""
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -172,15 +174,19 @@ class GeneralReminderRingingActivity : Activity() {
         val gap = View(this); root.addView(gap, LinearLayout.LayoutParams(1, dp(12)))
         root.addView(button("انجام شد  ✓", mint, Color.rgb(8, 25, 27)) { finishAlert() }, LinearLayout.LayoutParams(-1, dp(58)))
         setContentView(root)
-        startSound()
+        startSound(item.volume)
     }
-    private fun startSound() {
+    private fun startSound(volume: Int) {
         try {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            if (uri != null) player = MediaPlayer().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                setDataSource(this@GeneralReminderRingingActivity, uri); isLooping = true; setVolume(.8f, .8f); prepare(); start()
+            toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, volume.coerceIn(0, 100))
+            val task = object : Runnable {
+                override fun run() {
+                    if (volume > 0) toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 650)
+                    beepHandler.postDelayed(this, 30_000L)
+                }
             }
+            beepTask = task
+            task.run()
         } catch (_: Exception) { }
         try {
             vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
@@ -200,7 +206,7 @@ class GeneralReminderRingingActivity : Activity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
     override fun onDestroy() {
         try { player?.stop() } catch (_: Exception) { }; try { player?.release() } catch (_: Exception) { }
-        player = null; try { vibrator?.cancel() } catch (_: Exception) { }; super.onDestroy()
+        beepTask?.let { beepHandler.removeCallbacks(it) }; try { toneGenerator?.release() } catch (_: Exception) { }; toneGenerator = null; try { vibrator?.cancel() } catch (_: Exception) { }; super.onDestroy()
     }
 }
 
@@ -301,11 +307,13 @@ class ReminderActivity : Activity() {
         caption("توضیحات (اختیاری)")
         val note = field("جزئیات یا یادداشت کوتاه", existing?.note ?: "")
         box.addView(note, LinearLayout.LayoutParams(-1, dp(48))); gap(box, 12)
-        caption("تاریخ")
+        caption(if (TimeMateCalendarUi.isEnglish(this)) "Date" else "تاریخ")
         lateinit var dateButton: TextView
-        dateButton = button(SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(selected.time), Color.rgb(43, 43, 47), gold) {
-            DatePickerDialog(this, { _, y, m, d -> selected.set(y, m, d); dateButtonText(dateButton, selected) },
-                selected.get(Calendar.YEAR), selected.get(Calendar.MONTH), selected.get(Calendar.DAY_OF_MONTH)).show()
+        dateButton = button(TimeMateCalendarUi.formatDate(this, selected.timeInMillis), Color.rgb(43, 43, 47), gold) {
+            TimeMateCalendarUi.show(this, selected.timeInMillis) { chosen ->
+                selected.timeInMillis = chosen
+                dateButton.text = TimeMateCalendarUi.formatDate(this, selected.timeInMillis)
+            }
         }
         box.addView(dateButton, LinearLayout.LayoutParams(-1, dp(44))); gap(box, 10)
         caption("ساعت")
@@ -323,28 +331,75 @@ class ReminderActivity : Activity() {
         group.addView(once); group.addView(daily); group.addView(weekly); group.check(when (repeat) { 1 -> daily.id; 2 -> weekly.id; else -> once.id })
         group.setOnCheckedChangeListener { _, checked -> repeat = when (checked) { daily.id -> 1; weekly.id -> 2; else -> 0 } }
         box.addView(group)
-        val dialog = AlertDialog.Builder(this).setTitle(if (existing == null) "یادآور جدید" else "ویرایش یادآور")
-            .setView(scroller).setNegativeButton("انصراف", null).setPositiveButton("ذخیره", null).create()
-        dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-            dialog.window?.decorView?.setBackgroundColor(bg)
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(gold)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(mint)
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val label = title.text.toString().trim()
-                if (label.isBlank()) { title.error = "عنوان یادآور را وارد کن"; return@setOnClickListener }
-                selected.set(Calendar.SECOND, 0); selected.set(Calendar.MILLISECOND, 0)
-                if (repeat == 0 && selected.timeInMillis <= System.currentTimeMillis()) { Toast.makeText(this, "زمان یادآور باید در آینده باشد", Toast.LENGTH_LONG).show(); return@setOnClickListener }
-                val item = GeneralReminder(existing?.id ?: UUID.randomUUID().toString(), label, note.text.toString().trim(), selected.timeInMillis, repeat, true)
-                update(item)
-                if (!ReminderStore.schedule(this, item)) requestExactPermission()
-                Toast.makeText(this, "یادآور ذخیره شد", Toast.LENGTH_SHORT).show()
-                dialog.dismiss(); showList()
+        var volume = existing?.volume ?: 65
+        caption(if (TimeMateCalendarUi.isEnglish(this)) "Alert volume" else "بلندی صدای بیپ")
+        val volumeLabel = text("$volume٪", 16f, Color.WHITE, true).apply { gravity = Gravity.CENTER }
+        box.addView(volumeLabel, LinearLayout.LayoutParams(-1, dp(28)))
+        val volumeSeek = SeekBar(this).apply {
+            max = 100
+            progress = volume
+            progressTintList = android.content.res.ColorStateList.valueOf(gold)
+            thumbTintList = android.content.res.ColorStateList.valueOf(gold)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    volume = progress
+                    volumeLabel.text = "$progress٪"
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
+        }
+        box.addView(volumeSeek, LinearLayout.LayoutParams(-1, dp(42)))
+        gap(box, 14)
+
+        lateinit var dialog: AlertDialog
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        fun footerAction(label: String, fill: Int, foreground: Int, outline: Int, click: () -> Unit): TextView =
+            TextView(this).apply {
+                text = label; textSize = 14f; typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER; setTextColor(foreground)
+                background = GradientDrawable().apply {
+                    setColor(fill); cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), outline)
+                }
+                isClickable = true; isFocusable = true; setOnClickListener { click() }
+                setPadding(dp(8), dp(12), dp(8), dp(12))
             }
+        val cancelAction = footerAction("انصراف", Color.rgb(34, 36, 41), mint, Color.rgb(67, 104, 96)) { dialog.dismiss() }
+        val saveAction = footerAction("ثبت یادآور  ✓", gold, Color.rgb(20, 20, 20), gold) {
+            val label = title.text.toString().trim()
+            if (label.isBlank()) { title.error = "عنوان یادآور را وارد کن"; return@footerAction }
+            selected.set(Calendar.SECOND, 0); selected.set(Calendar.MILLISECOND, 0)
+            if (repeat == 0 && selected.timeInMillis <= System.currentTimeMillis()) {
+                Toast.makeText(this, "زمان یادآور باید در آینده باشد", Toast.LENGTH_LONG).show()
+                return@footerAction
+            }
+            val item = GeneralReminder(existing?.id ?: UUID.randomUUID().toString(), label,
+                note.text.toString().trim(), selected.timeInMillis, repeat, true, volume)
+            update(item)
+            if (!ReminderStore.schedule(this, item)) requestExactPermission()
+            Toast.makeText(this, "یادآور ذخیره شد", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            showList()
+        }
+        actions.addView(cancelAction, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginEnd = dp(7) })
+        actions.addView(saveAction, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(7) })
+        box.addView(actions, LinearLayout.LayoutParams(-1, dp(50)))
+        dialog = AlertDialog.Builder(this)
+            .setTitle(if (existing == null) "یادآور جدید" else "ویرایش یادآور")
+            .setView(scroller).create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
+                setColor(bg); cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), Color.rgb(91, 76, 52))
+            })
         }
         dialog.show()
     }
-    private fun dateButtonText(view: TextView, c: Calendar) { view.text = SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(c.time) }
     private fun requestExactPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
