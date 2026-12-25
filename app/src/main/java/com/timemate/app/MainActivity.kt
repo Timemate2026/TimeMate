@@ -113,6 +113,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isEnglishHome = TimeMateCalendarUi.isEnglish(this)
         window.statusBarColor = pageBackground
         window.navigationBarColor = pageBackground
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -148,6 +149,7 @@ class MainActivity : Activity() {
             isFocusable = true
             setOnClickListener {
                 isEnglishHome = !isEnglishHome
+                TimeMateCalendarUi.setEnglish(this, isEnglishHome)
                 showAlternateCalendar = false
                 updateHomeDateAndLanguage()
             }
@@ -685,7 +687,7 @@ class MainActivity : Activity() {
         val repeatCard = section("تکرار", "برای تکرار هفتگی، روزهای موردنظر را انتخاب کن")
         val dayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; }
         val days = listOf(Calendar.SATURDAY, Calendar.SUNDAY, Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY)
-        val dayLabels = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
+        val dayLabels = if (isEnglishHome) TimeMateCalendarUi.weekdayLabels(this) else listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
         val dayViews = mutableMapOf<Int, TextView>()
         fun refreshDays() {
             dayViews.forEach { (day, view) ->
