@@ -266,14 +266,18 @@ class MedicationReminderActivity : Activity() {
                 actions.addView(action("ویرایش", Color.rgb(43, 43, 47), gold) { showEditor(item) }, LinearLayout.LayoutParams(0, dp(40), 1f))
                 actions.addView(space(8))
                 actions.addView(action("حذف", Color.rgb(54, 35, 35), Color.rgb(240, 150, 140)) {
-                    AlertDialog.Builder(this).setMessage("یادآور «${item.name}» حذف شود؟")
-                        .setNegativeButton("انصراف", null)
-                        .setPositiveButton("حذف") { _, _ ->
-                            MedicationReminderStore.cancel(this, item.id)
-                            val current = MedicationReminderStore.all(this).filterNot { it.id == item.id }
-                            MedicationReminderStore.save(this, current)
-                            showList()
-                        }.show()
+                    LuxuryConfirmDialog.show(
+                        context = this,
+                        title = "حذف یادآور دارو؟",
+                        message = "یادآور «${item.name}» و زمان‌بندی تکرارشونده آن حذف می‌شود. این کار قابل بازگشت نیست.",
+                        positiveText = "حذف یادآور",
+                        accentColor = accentMint
+                    ) {
+                        MedicationReminderStore.cancel(this, item.id)
+                        val current = MedicationReminderStore.all(this).filterNot { it.id == item.id }
+                        MedicationReminderStore.save(this, current)
+                        showList()
+                    }
                 }, LinearLayout.LayoutParams(0, dp(40), 1f))
                 card.addView(actions)
                 root.addView(card, match())
