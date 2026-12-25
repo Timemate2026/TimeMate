@@ -181,7 +181,12 @@ class GeneralReminderRingingActivity : Activity() {
             toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, volume.coerceIn(0, 100))
             val task = object : Runnable {
                 override fun run() {
-                    if (volume > 0) toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 650)
+                    if (volume > 0) {
+                        // Three short stopwatch-style beeps, then repeat the pattern every 30 seconds.
+                        toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
+                        beepHandler.postDelayed({ toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 180) }, 330L)
+                        beepHandler.postDelayed({ toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 180) }, 660L)
+                    }
                     beepHandler.postDelayed(this, 30_000L)
                 }
             }
