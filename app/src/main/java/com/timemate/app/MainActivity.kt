@@ -403,7 +403,8 @@ class MainActivity : Activity() {
             name.addView(label("♫", 18f, gold, true, Gravity.START))
             name.addView(label(title, 13f, Color.WHITE, true, Gravity.START))
             row.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
-            val play = actionButton("▶  پخش", Color.rgb(48, 41, 29), gold) {
+            lateinit var play: TextView
+            play = actionButton("▶  پخش", Color.rgb(48, 41, 29), gold) {
                 if (musicPreviewPlayer != null && musicPreviewButton === play) {
                     stopMusicPreview()
                 } else {
