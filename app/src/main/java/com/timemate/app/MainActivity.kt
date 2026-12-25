@@ -261,7 +261,7 @@ class MainActivity : Activity() {
 
 
     private fun syncAlarmSchedules() {
-        if (!AlarmScheduler.scheduleAll(this, cancelSnoozes = true) &&
+        if (!AlarmScheduler.scheduleAll(this, force = true, cancelSnoozes = true) &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             !(getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
         ) {
