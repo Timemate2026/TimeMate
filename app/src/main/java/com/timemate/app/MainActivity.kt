@@ -18,6 +18,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.CheckBox
 import android.widget.SeekBar
 import android.widget.Switch
@@ -164,70 +165,66 @@ class MainActivity : Activity() {
         root.addView(label("امروز رو با آرامش و تمرکز شروع کن.", 13f, muted, false, Gravity.START))
         addGap(root, 18)
 
-        // Clock hero card
+
+        // Unified luxury clock and calendar card
         val clockCard = column().apply {
-            setPadding(dp(20), dp(20), dp(20), dp(20))
+            setPadding(dp(20), dp(20), dp(20), dp(18))
             setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 24))
         }
         clockCard.addView(label("زمانِ تو", 13f, gold, true, Gravity.CENTER))
         clockView = label("--:--", 54f, Color.WHITE, true, Gravity.CENTER)
         clockCard.addView(clockView)
         clockCard.addView(label("هر لحظه، فرصتی تازه است", 12f, Color.rgb(205, 198, 185), false, Gravity.CENTER))
-        root.addView(clockCard, matchWrap())
-        addGap(root, 10)
-
-        val dateCard = column().apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(16), dp(13), dp(16), dp(13))
-            setBackground(rounded(surface, 18))
+        addGap(clockCard, 10)
+        val goldDivider = View(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.TRANSPARENT, Color.rgb(218, 181, 108), Color.rgb(255, 230, 177), Color.rgb(218, 181, 108), Color.TRANSPARENT))
         }
-        dateCard.addView(label(if (isEnglishHome) "DATE" else "تاریخ", 11f, gold, true, Gravity.CENTER))
-        dateView = label(homeDateText(), 17f, Color.WHITE, true, Gravity.CENTER)
-        dateCard.addView(dateView)
-        dateCard.addView(label(if (isEnglishHome) "Swipe to view the other calendar" else "برای دیدن تقویم دیگر، به چپ یا راست بکش", 10f, muted, false, Gravity.CENTER))
-        var dateCardAnimating = false
-        dateCard.cameraDistance = dp(1800).toFloat()
+        clockCard.addView(goldDivider, LinearLayout.LayoutParams(-1, dp(2)).apply {
+            leftMargin = dp(12); rightMargin = dp(12)
+        })
+        addGap(clockCard, 9)
+        val datePanel = column().apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            cameraDistance = dp(1800).toFloat()
+        }
+        datePanel.addView(label(if (isEnglishHome) "DATE" else "تاریخ", 11f, gold, true, Gravity.CENTER))
+        dateView = label(homeDateText(), 18f, Color.WHITE, true, Gravity.CENTER)
+        datePanel.addView(dateView)
+        datePanel.addView(label(if (isEnglishHome) "Swipe to switch calendar" else "برای تغییر تقویم، به چپ یا راست بکش", 10f, muted, false, Gravity.CENTER))
+        var datePanelAnimating = false
         val swipeDetector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: android.view.MotionEvent): Boolean = true
             override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                if (e1 != null && !dateCardAnimating &&
+                if (e1 != null && !datePanelAnimating &&
                     kotlin.math.abs(e1.x - e2.x) > dp(45) &&
                     kotlin.math.abs(velocityX) > dp(80) &&
                     kotlin.math.abs(e1.x - e2.x) > kotlin.math.abs(e1.y - e2.y)) {
-                    dateCardAnimating = true
+                    datePanelAnimating = true
                     val direction = if (e2.x < e1.x) -1f else 1f
-                    val travel = (dateCard.width * 0.72f).coerceAtLeast(dp(120).toFloat())
-                    dateCard.animate()
-                        .translationX(direction * travel)
-                        .rotationY(direction * 42f)
-                        .scaleX(0.94f)
-                        .alpha(0.72f)
-                        .setDuration(170)
-                        .withEndAction {
+                    val travel = (datePanel.width * 0.72f).coerceAtLeast(dp(120).toFloat())
+                    datePanel.animate().translationX(direction * travel).rotationY(direction * 38f)
+                        .scaleX(0.94f).alpha(0.65f).setDuration(170).withEndAction {
                             showAlternateCalendar = !showAlternateCalendar
                             dateView.text = homeDateText()
-                            dateCard.translationX = -direction * travel
-                            dateCard.rotationY = -direction * 42f
-                            dateCard.scaleX = 0.94f
-                            dateCard.alpha = 0.72f
-                            dateCard.animate()
-                                .translationX(0f)
-                                .rotationY(0f)
-                                .scaleX(1f)
-                                .alpha(1f)
+                            datePanel.translationX = -direction * travel
+                            datePanel.rotationY = -direction * 38f
+                            datePanel.scaleX = 0.94f
+                            datePanel.alpha = 0.65f
+                            datePanel.animate().translationX(0f).rotationY(0f).scaleX(1f).alpha(1f)
                                 .setDuration(260)
                                 .setInterpolator(android.view.animation.DecelerateInterpolator())
-                                .withEndAction { dateCardAnimating = false }
-                                .start()
-                        }
-                        .start()
+                                .withEndAction { datePanelAnimating = false }.start()
+                        }.start()
                     return true
                 }
                 return false
             }
         })
-        dateCard.setOnTouchListener { _, event -> swipeDetector.onTouchEvent(event); true }
-        root.addView(dateCard, matchWrap())
+        datePanel.setOnTouchListener { _, event -> swipeDetector.onTouchEvent(event); true }
+        clockCard.addView(datePanel, matchWrap())
+        root.addView(clockCard, matchWrap())
         addGap(root, 18)
 
         // Yoozi welcome panel temporarily removed; reserved for a future redesign.
@@ -236,19 +233,31 @@ class MainActivity : Activity() {
         root.addView(label("ابزارهایی برای نظم دادن به زمانت", 12f, muted, false, Gravity.START))
         addGap(root, 12)
 
-        // Feature tiles - visual layout only; actions will be wired in the next development step.
+        // Feature tiles with live active-item badges
         val rowOne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val alarmTile = featureTile("⏰", "بیدارباش", "هشدارهای روزانه")
         alarmTile.isClickable = true
         alarmTile.isFocusable = true
         alarmTile.setOnClickListener { showAlarmScreen() }
-        rowOne.addView(alarmTile, LinearLayout.LayoutParams(0, dp(112), 1f))
+        val alarmTileFrame = FrameLayout(this)
+        alarmTileFrame.addView(alarmTile, FrameLayout.LayoutParams(-1, -1))
+        alarmHomeBadge = createHomeBadge()
+        alarmTileFrame.addView(alarmHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
+            topMargin = dp(5); marginEnd = dp(6)
+        })
+        rowOne.addView(alarmTileFrame, LinearLayout.LayoutParams(0, dp(112), 1f))
         rowOne.addView(spaceWidth(10))
         val remindersTile = featureTile("📝", "یادآورها", "کارهای مهم")
         remindersTile.isClickable = true
         remindersTile.isFocusable = true
         remindersTile.setOnClickListener { startActivity(Intent(this, ReminderActivity::class.java)) }
-        rowOne.addView(remindersTile, LinearLayout.LayoutParams(0, dp(112), 1f))
+        val remindersTileFrame = FrameLayout(this)
+        remindersTileFrame.addView(remindersTile, FrameLayout.LayoutParams(-1, -1))
+        reminderHomeBadge = createHomeBadge()
+        remindersTileFrame.addView(reminderHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
+            topMargin = dp(5); marginEnd = dp(6)
+        })
+        rowOne.addView(remindersTileFrame, LinearLayout.LayoutParams(0, dp(112), 1f))
         root.addView(rowOne)
         addGap(root, 10)
 
@@ -276,6 +285,7 @@ class MainActivity : Activity() {
         homeScreen = scroll
         setContentView(scroll)
         clockHandler.post(clockTick)
+        updateHomeBadges()
         requestNotificationPermissionIfNeeded()
         AlarmScheduler.scheduleAll(this)
     }
@@ -283,6 +293,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        updateHomeBadges()
         requestFullScreenAlarmAccessIfNeeded()
         // Refresh the alarm screen after returning from medication management,
         // so the medication badge reflects newly added, enabled, or deleted reminders.
@@ -846,6 +857,42 @@ class MainActivity : Activity() {
         setContentView(scroll)
     }
 
+    private var alarmHomeBadge: TextView? = null
+    private var reminderHomeBadge: TextView? = null
+
+    private fun createHomeBadge(): TextView = TextView(this).apply {
+        gravity = Gravity.CENTER
+        textSize = 11f
+        setTextColor(Color.rgb(20, 18, 14))
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        background = GradientDrawable().apply {
+            setColor(Color.rgb(245, 211, 139))
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(1), Color.rgb(255, 239, 199))
+        }
+        elevation = dp(5).toFloat()
+        visibility = View.GONE
+    }
+
+    private fun updateHomeBadges() {
+        if (alarmHomeBadge == null && reminderHomeBadge == null) return
+        loadAlarmItems()
+        val activeAlarms = alarmItems.count { it.enabled }
+        val activeGeneral = ReminderStore.all(this).count { it.enabled }
+        val activeMedication = MedicationReminderStore.all(this).count { it.enabled }
+        val activeReminders = activeGeneral + activeMedication
+        alarmHomeBadge?.apply {
+            text = activeAlarms.toString()
+            visibility = if (activeAlarms > 0) View.VISIBLE else View.GONE
+            contentDescription = "$activeAlarms آلارم فعال"
+        }
+        reminderHomeBadge?.apply {
+            text = activeReminders.toString()
+            visibility = if (activeReminders > 0) View.VISIBLE else View.GONE
+            contentDescription = "$activeReminders یادآور فعال"
+        }
+    }
+
     private fun homeDateText(): String {
         val now = Date()
         val showPersian = !isEnglishHome.xor(showAlternateCalendar)
@@ -907,6 +954,7 @@ class MainActivity : Activity() {
         if (::languageToggleView.isInitialized) languageToggleView.text = if (isEnglishHome) "EN" else "FA"
         if (::dateView.isInitialized) dateView.text = homeDateText()
         if (::clockView.isInitialized) clockView.text = displayDigits(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()))
+        updateHomeBadges()
     }
 
     /**
