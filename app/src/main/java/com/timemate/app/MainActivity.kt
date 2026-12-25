@@ -259,7 +259,11 @@ class MainActivity : Activity() {
         stopwatchTile.setOnClickListener { showStopwatch() }
         rowTwo.addView(stopwatchTile, LinearLayout.LayoutParams(0, dp(112), 1f))
         rowTwo.addView(spaceWidth(10))
-        rowTwo.addView(featureTile("🌍", "ساعت جهانی", "زمان شهرها"), LinearLayout.LayoutParams(0, dp(112), 1f))
+        val worldClockTile = featureTile("🌍", "ساعت جهانی", "زمان شهرها")
+        worldClockTile.isClickable = true
+        worldClockTile.isFocusable = true
+        worldClockTile.setOnClickListener { startActivity(Intent(this, WorldClockActivity::class.java)) }
+        rowTwo.addView(worldClockTile, LinearLayout.LayoutParams(0, dp(112), 1f))
         root.addView(rowTwo)
         addGap(root, 10)
 
