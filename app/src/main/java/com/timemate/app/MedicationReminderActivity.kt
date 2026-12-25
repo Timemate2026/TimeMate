@@ -354,7 +354,7 @@ class MedicationReminderActivity : Activity() {
         dialog.setOnShowListener {
             dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
             dialog.window?.decorView?.setBackgroundColor(bg)
-            val titleView = dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
+            val titleView = dialog.findViewById<TextView>(android.R.id.alertTitle)
             titleView?.setTextColor(Color.WHITE)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(gold)
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(accentMint)
