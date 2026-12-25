@@ -20,7 +20,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
 
-private data class GeneralReminder(
+internal data class GeneralReminder(
     val id: String,
     val title: String,
     val note: String,
@@ -309,7 +309,8 @@ class ReminderActivity : Activity() {
         }
         box.addView(dateButton, LinearLayout.LayoutParams(-1, dp(44))); gap(box, 10)
         caption("ساعت")
-        val timeButton = button(String.format(Locale.US, "%02d:%02d", selected.get(Calendar.HOUR_OF_DAY), selected.get(Calendar.MINUTE)), Color.rgb(43, 43, 47), gold) {
+        lateinit var timeButton: TextView
+        timeButton = button(String.format(Locale.US, "%02d:%02d", selected.get(Calendar.HOUR_OF_DAY), selected.get(Calendar.MINUTE)), Color.rgb(43, 43, 47), gold) {
             TimePickerDialog(this, { _, h, m -> selected.set(Calendar.HOUR_OF_DAY, h); selected.set(Calendar.MINUTE, m); timeButton.text = String.format(Locale.US, "%02d:%02d", h, m) },
                 selected.get(Calendar.HOUR_OF_DAY), selected.get(Calendar.MINUTE), true).show()
         }
