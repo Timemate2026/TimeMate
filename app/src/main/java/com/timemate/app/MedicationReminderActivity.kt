@@ -56,7 +56,9 @@ internal data class MedicationReminder(
     val endCount: Int,
     val endAt: Long,
     val occurrenceIndex: Int = 0,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val gradual: Boolean = true,
+    val soundUri: String = ""
 )
 
 internal object MedicationReminderStore {
@@ -75,7 +77,8 @@ internal object MedicationReminderStore {
                     o.optString("id"), o.optString("name"), o.optString("dose"),
                     o.optLong("startAt"), o.optInt("intervalMinutes", 480),
                     o.optInt("endMode", 0), o.optInt("endCount", 0), o.optLong("endAt"),
-                    o.optInt("occurrenceIndex", 0), o.optBoolean("enabled", true)
+                    o.optInt("occurrenceIndex", 0), o.optBoolean("enabled", true),
+                    o.optBoolean("gradual", true), o.optString("soundUri", "")
                 ))
             }
         } catch (_: Exception) { }
@@ -90,7 +93,8 @@ internal object MedicationReminderStore {
                 .put("startAt", item.startAt).put("intervalMinutes", item.intervalMinutes)
                 .put("endMode", item.endMode).put("endCount", item.endCount)
                 .put("endAt", item.endAt).put("occurrenceIndex", item.occurrenceIndex)
-                .put("enabled", item.enabled))
+                .put("enabled", item.enabled).put("gradual", item.gradual)
+                .put("soundUri", item.soundUri))
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, array.toString()).apply()
     }
@@ -130,6 +134,10 @@ internal object MedicationReminderStore {
 }
 
 class MedicationReminderActivity : Activity() {
+    private var editorSoundUri: String = ""
+    private var editorSoundName: String = "صدای پیش‌فرض آلارم"
+    private var editorSoundButton: TextView? = null
+    private val soundPickerRequest = 7301
     private val bg = Color.rgb(12, 13, 16)
     private val surface = Color.rgb(29, 34, 42)
     private val gold = Color.rgb(244, 194, 92)
@@ -146,6 +154,17 @@ class MedicationReminderActivity : Activity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 71)
         }
         showList()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == soundPickerRequest && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
+            editorSoundUri = uri.toString()
+            editorSoundName = try { RingtoneManager.getRingtone(this, uri)?.getTitle(this) ?: "آهنگ انتخاب‌شده" } catch (_: Exception) { "آهنگ انتخاب‌شده" }
+            editorSoundButton?.text = "♫  $editorSoundName"
+        }
     }
 
     override fun onResume() {
@@ -270,6 +289,8 @@ class MedicationReminderActivity : Activity() {
     }
 
     private fun showEditor(existing: MedicationReminder?) {
+        editorSoundUri = existing?.soundUri ?: ""
+        editorSoundName = if (editorSoundUri.isBlank()) "صدای پیش‌فرض آلارم" else try { RingtoneManager.getRingtone(this, Uri.parse(editorSoundUri))?.getTitle(this) ?: "آهنگ انتخاب‌شده" } catch (_: Exception) { "آهنگ انتخاب‌شده" }
         var startHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         var startMinute = Calendar.getInstance().get(Calendar.MINUTE)
         var endAt = existing?.endAt ?: Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 7); set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 0) }.timeInMillis
@@ -327,6 +348,29 @@ class MedicationReminderActivity : Activity() {
         }
         box.addView(startButton, LinearLayout.LayoutParams(-1, dp(44))); gap(box, 14)
 
+        caption("صدای آلارم")
+        editorSoundButton = action("♫  $editorSoundName", Color.rgb(43, 43, 47), gold) {
+            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "audio/*"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }
+            try { startActivityForResult(picker, soundPickerRequest) }
+            catch (_: Exception) { Toast.makeText(this, "امکان باز کردن انتخاب‌گر فایل صوتی وجود ندارد", Toast.LENGTH_LONG).show() }
+        }
+        box.addView(editorSoundButton, LinearLayout.LayoutParams(-1, dp(46)))
+        box.addView(text("می‌توانی یک فایل موسیقی یا صدای دلخواه از گوشی انتخاب کنی.", 10f, muted, false, Gravity.START))
+        gap(box, 10)
+        caption("افزایش تدریجی صدای آلارم")
+        val gradualSwitch = Switch(this).apply {
+            text = "صدا طی ۳۰ ثانیه به‌تدریج زیاد شود"
+            setTextColor(Color.WHITE)
+            buttonTintList = android.content.res.ColorStateList.valueOf(accentMint)
+            isChecked = existing?.gradual ?: true
+        }
+        box.addView(gradualSwitch, LinearLayout.LayoutParams(-1, dp(44)))
+        gap(box, 14)
+
         caption("شرط پایان یادآور")
         val endGroup = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
         val forever = RadioButton(this).apply { text = "تا وقتی خودم غیرفعالش کنم"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
@@ -378,7 +422,7 @@ class MedicationReminderActivity : Activity() {
                 }.timeInMillis
                 if (endMode == 2 && endAt < start) { Toast.makeText(this, "تاریخ پایان باید بعد از اولین یادآوری باشد", Toast.LENGTH_LONG).show(); return@setOnClickListener }
                 val id = existing?.id ?: java.util.UUID.randomUUID().toString()
-                val reminder = MedicationReminder(id, name, doseInput.text.toString().trim(), start, minutes, endMode, count, endAt, 0, true)
+                val reminder = MedicationReminder(id, name, doseInput.text.toString().trim(), start, minutes, endMode, count, endAt, 0, true, gradualSwitch.isChecked, editorSoundUri)
                 val current = MedicationReminderStore.all(this)
                 val index = current.indexOfFirst { it.id == id }
                 if (index >= 0) current[index] = reminder else current.add(reminder)
@@ -430,6 +474,15 @@ class MedicationRingingActivity : Activity() {
     private var vibrator: Vibrator? = null
     private val handler = Handler(Looper.getMainLooper())
     private var reminderId: String = ""
+    private var volumeStep = 0
+    private val volumeRamp = object : Runnable {
+        override fun run() {
+            val fraction = (volumeStep / 30f).coerceIn(0f, 1f)
+            val level = 0.85f * fraction
+            try { player?.setVolume(level, level) } catch (_: Exception) { }
+            if (volumeStep < 30) { volumeStep++; handler.postDelayed(this, 1000) }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -462,7 +515,32 @@ class MedicationRingingActivity : Activity() {
     }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
     private fun startReminderAlert() {
-        try { val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION); if (uri != null) player = MediaPlayer().apply { setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()); setDataSource(this@MedicationRingingActivity, uri); isLooping = true; setVolume(0.85f, 0.85f); prepare(); start() } } catch (_: Exception) { }
+        val item = MedicationReminderStore.all(this).firstOrNull { it.id == reminderId }
+        try {
+            val selected = item?.soundUri?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+            val uri = selected ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            if (uri != null) {
+                player = MediaPlayer().apply {
+                    setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    setDataSource(this@MedicationRingingActivity, uri)
+                    isLooping = true
+                    val gradual = item?.gradual ?: true
+                    val initial = if (gradual) 0f else 0.85f
+                    setVolume(initial, initial)
+                    prepare()
+                    start()
+                }
+                if (item?.gradual != false) { volumeStep = 1; handler.postDelayed(volumeRamp, 1000) }
+            }
+        } catch (_: Exception) {
+            try {
+                val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                if (fallback != null) player = MediaPlayer().apply {
+                    setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    setDataSource(this@MedicationRingingActivity, fallback); isLooping = true; setVolume(0.85f, 0.85f); prepare(); start()
+                }
+            } catch (_: Exception) { }
+        }
         try { vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator; if (Build.VERSION.SDK_INT >= 26) vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 450, 450), 0)) else { vibrator?.vibrate(longArrayOf(0, 450, 450), 0) } } catch (_: Exception) { }
     }
     private fun closeReminderAlert() { (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(reminderId.hashCode()); finish() }
