@@ -58,7 +58,8 @@ internal data class MedicationReminder(
     val occurrenceIndex: Int = 0,
     val enabled: Boolean = true,
     val gradual: Boolean = true,
-    val soundUri: String = ""
+    val soundUri: String = "",
+    val soundName: String = "پیش‌فرض"
 )
 
 internal object MedicationReminderStore {
@@ -78,7 +79,7 @@ internal object MedicationReminderStore {
                     o.optLong("startAt"), o.optInt("intervalMinutes", 480),
                     o.optInt("endMode", 0), o.optInt("endCount", 0), o.optLong("endAt"),
                     o.optInt("occurrenceIndex", 0), o.optBoolean("enabled", true),
-                    o.optBoolean("gradual", true), o.optString("soundUri", "")
+                    o.optBoolean("gradual", true), o.optString("soundUri", ""), o.optString("soundName", "پیش‌فرض")
                 ))
             }
         } catch (_: Exception) { }
@@ -94,7 +95,7 @@ internal object MedicationReminderStore {
                 .put("endMode", item.endMode).put("endCount", item.endCount)
                 .put("endAt", item.endAt).put("occurrenceIndex", item.occurrenceIndex)
                 .put("enabled", item.enabled).put("gradual", item.gradual)
-                .put("soundUri", item.soundUri))
+                .put("soundUri", item.soundUri).put("soundName", item.soundName))
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, array.toString()).apply()
     }
@@ -135,7 +136,7 @@ internal object MedicationReminderStore {
 
 class MedicationReminderActivity : Activity() {
     private var editorSoundUri: String = ""
-    private var editorSoundName: String = "صدای پیش‌فرض آلارم"
+    private var editorSoundName: String = "پیش‌فرض"
     private var editorSoundButton: TextView? = null
     private val soundPickerRequest = 7301
     private val bg = Color.rgb(12, 13, 16)
@@ -292,7 +293,8 @@ class MedicationReminderActivity : Activity() {
 
     private fun showEditor(existing: MedicationReminder?) {
         editorSoundUri = existing?.soundUri ?: ""
-        editorSoundName = if (editorSoundUri.isBlank()) "صدای پیش‌فرض آلارم" else try { RingtoneManager.getRingtone(this, Uri.parse(editorSoundUri))?.getTitle(this) ?: "آهنگ انتخاب‌شده" } catch (_: Exception) { "آهنگ انتخاب‌شده" }
+        editorSoundName = existing?.soundName ?: "پیش‌فرض"
+        if (editorSoundUri.isNotBlank()) editorSoundName = try { RingtoneManager.getRingtone(this, Uri.parse(editorSoundUri))?.getTitle(this) ?: "آهنگ گوشی" } catch (_: Exception) { "آهنگ گوشی" }
         var startHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         var startMinute = Calendar.getInstance().get(Calendar.MINUTE)
         var endAt = existing?.endAt ?: Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 7); set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 0) }.timeInMillis
@@ -300,7 +302,7 @@ class MedicationReminderActivity : Activity() {
         var selectedEndDate = Calendar.getInstance().apply { timeInMillis = existing?.endAt ?: endAt }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setPadding(dp(20), dp(12), dp(20), dp(12))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         val scroller = ScrollView(this).apply { addView(box); isVerticalScrollBarEnabled = false }
@@ -308,7 +310,8 @@ class MedicationReminderActivity : Activity() {
             return EditText(this).apply {
                 hint = hintText
                 setText(value)
-                textSize = 14f
+                textSize = 18f
+                minHeight = dp(58)
                 setTextColor(Color.WHITE)
                 setHintTextColor(muted)
                 setSingleLine(true)
@@ -317,7 +320,7 @@ class MedicationReminderActivity : Activity() {
                 background = rounded(fieldSurface, 11)
             }
         }
-        fun caption(value: String) { box.addView(text(value, 12f, gold, true, Gravity.START)); gap(box, 5) }
+        fun caption(value: String) { box.addView(text(value, 16f, gold, true, Gravity.START)); gap(box, 7) }
         caption("نام دارو")
         val nameInput = field("مثلاً نام دارو", existing?.name ?: "")
         box.addView(nameInput, match()); gap(box, 12)
@@ -348,20 +351,38 @@ class MedicationReminderActivity : Activity() {
             startHour = c.get(Calendar.HOUR_OF_DAY); startMinute = c.get(Calendar.MINUTE)
             startButton.text = String.format(Locale.US, "◷  %02d:%02d", startHour, startMinute)
         }
-        box.addView(startButton, LinearLayout.LayoutParams(-1, dp(44))); gap(box, 14)
+        startButton.textSize = 21f
+        box.addView(startButton, LinearLayout.LayoutParams(-1, dp(62))); gap(box, 16)
 
         caption("صدای آلارم")
-        editorSoundButton = action("♫  $editorSoundName", Color.rgb(43, 43, 47), gold) {
-            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "audio/*"
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            }
-            try { startActivityForResult(picker, soundPickerRequest) }
-            catch (_: Exception) { Toast.makeText(this, "امکان باز کردن انتخاب‌گر فایل صوتی وجود ندارد", Toast.LENGTH_LONG).show() }
+        editorSoundButton = action("♫  $editorSoundName   تغییر صدا", Color.rgb(43, 43, 47), gold) {
+            val choices = arrayOf("♪  آهنگ‌های داخلی TimeMate", "▣  انتخاب آهنگ از گوشی", "◉  صدای پیش‌فرض گوشی", "خاموش")
+            AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
+                .setItems(choices) { dialog, which ->
+                    when (which) {
+                        0 -> showMedicationBuiltInMusicPicker { selectedName ->
+                            editorSoundName = selectedName
+                            editorSoundUri = ""
+                            editorSoundButton?.text = "♫  $editorSoundName   تغییر صدا"
+                        }
+                        1 -> {
+                            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE); type = "audio/*"
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                            }
+                            try { startActivityForResult(picker, soundPickerRequest) }
+                            catch (_: Exception) { Toast.makeText(this, "امکان باز کردن انتخاب‌گر فایل صوتی وجود ندارد", Toast.LENGTH_LONG).show() }
+                        }
+                        2 -> { editorSoundName = "پیش‌فرض"; editorSoundUri = ""; editorSoundButton?.text = "♫  پیش‌فرض گوشی   تغییر صدا" }
+                        3 -> { editorSoundName = "بی‌صدا"; editorSoundUri = ""; editorSoundButton?.text = "♫  بی‌صدا   تغییر صدا" }
+                    }
+                    dialog.dismiss()
+                }.show()
         }
-        box.addView(editorSoundButton, LinearLayout.LayoutParams(-1, dp(46)))
-        box.addView(text("می‌توانی یک فایل موسیقی یا صدای دلخواه از گوشی انتخاب کنی.", 10f, muted, false, Gravity.START))
+        editorSoundButton?.text = "♫  $editorSoundName   تغییر صدا"
+        editorSoundButton?.textSize = 17f
+        box.addView(editorSoundButton, LinearLayout.LayoutParams(-1, dp(60)))
+        box.addView(text("از آهنگ‌های داخلی، فایل‌های گوشی یا صدای پیش‌فرض انتخاب کن.", 12f, muted, false, Gravity.START))
         gap(box, 10)
         caption("افزایش تدریجی صدای آلارم")
         val gradualSwitch = Switch(this).apply {
@@ -370,7 +391,8 @@ class MedicationReminderActivity : Activity() {
             buttonTintList = android.content.res.ColorStateList.valueOf(accentMint)
             isChecked = existing?.gradual ?: true
         }
-        box.addView(gradualSwitch, LinearLayout.LayoutParams(-1, dp(44)))
+        gradualSwitch.textSize = 16f
+        box.addView(gradualSwitch, LinearLayout.LayoutParams(-1, dp(54)))
         gap(box, 14)
 
         caption("شرط پایان یادآور")
@@ -398,7 +420,8 @@ class MedicationReminderActivity : Activity() {
             }
         }
         dateButton.text = TimeMateCalendarUi.formatDate(this, endAt)
-        box.addView(dateButton, LinearLayout.LayoutParams(-1, dp(42)))
+        dateButton.textSize = 19f
+        box.addView(dateButton, LinearLayout.LayoutParams(-1, dp(60)))
         gap(box, 10)
         box.addView(text("زمان‌بندی فقط یادآور است و جایگزین دستور پزشک یا داروساز نیست.", 10f, muted, false, Gravity.START))
 
@@ -427,7 +450,7 @@ class MedicationReminderActivity : Activity() {
                 }.timeInMillis
                 if (endMode == 2 && endAt < start) { Toast.makeText(this, "تاریخ پایان باید بعد از اولین یادآوری باشد", Toast.LENGTH_LONG).show(); return@setOnClickListener }
                 val id = existing?.id ?: java.util.UUID.randomUUID().toString()
-                val reminder = MedicationReminder(id, name, doseInput.text.toString().trim(), start, minutes, endMode, count, endAt, 0, true, gradualSwitch.isChecked, editorSoundUri)
+                val reminder = MedicationReminder(id, name, doseInput.text.toString().trim(), start, minutes, endMode, count, endAt, 0, true, gradualSwitch.isChecked, editorSoundUri, editorSoundName)
                 val current = MedicationReminderStore.all(this)
                 val index = current.indexOfFirst { it.id == id }
                 if (index >= 0) current[index] = reminder else current.add(reminder)
@@ -438,6 +461,63 @@ class MedicationReminderActivity : Activity() {
                 showList()
             }
         }
+        dialog.show()
+    }
+
+    private fun showMedicationBuiltInMusicPicker(onSelected: (String) -> Unit) {
+        val tracks = listOf(
+            "alex_productions_epic" to "Alex Productions · Epic",
+            "batchbug_sweet_dreams" to "BatchBug · Sweet Dreams",
+            "christmas_little_stars" to "Christmas · Little Stars",
+            "colorful_flowers" to "Colorful Flowers",
+            "evening_improvisation_with_ethera" to "Evening Improvisation",
+            "feel_good" to "Feel Good",
+            "fluffing_a_duck" to "Fluffing a Duck",
+            "future_technology" to "Future Technology",
+            "halloween_kids_night" to "Halloween Kids Night",
+            "halloween_night" to "Halloween Night",
+            "luke_bergs_tropical_soulmp3" to "Luke Bergs · Tropical Soul",
+            "powerful_trap" to "Powerful Trap",
+            "roa_music_summer_madness" to "ROA · Summer Madness",
+            "sakura_girl_sunflower" to "Sakura Girl · Sunflower",
+            "sakura_girl_teddy_bear" to "Sakura Girl · Teddy Bear",
+            "sunset_landscape" to "Sunset Landscape",
+            "welcome_to_christmas" to "Welcome to Christmas"
+        )
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(12)); setBackgroundColor(bg) }
+        panel.addView(text("موسیقی دلخواهت را انتخاب کن", 19f, Color.WHITE, true, Gravity.CENTER))
+        panel.addView(text("قبل از انتخاب، هر آهنگ را گوش کن", 14f, muted, false, Gravity.CENTER))
+        val scroll = ScrollView(this)
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        var preview: MediaPlayer? = null
+        var playingButton: TextView? = null
+        fun stopPreview() { try { preview?.stop() } catch (_: Exception) { }; try { preview?.release() } catch (_: Exception) { }; preview = null; playingButton?.text = "▶  پخش"; playingButton = null }
+        val dialog = AlertDialog.Builder(this).setView(panel).setNegativeButton("بستن", null).create()
+        tracks.forEach { (resourceName, title) ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(8)); background = rounded(surface, 14) }
+            row.addView(text(title, 13f, Color.WHITE, true, Gravity.START), LinearLayout.LayoutParams(0, -2, 1f))
+            lateinit var play: TextView
+            play = action("▶  پخش", Color.rgb(48, 41, 29), gold) {
+                if (playingButton === play) stopPreview() else {
+                    stopPreview()
+                    val id = resources.getIdentifier(resourceName, "raw", packageName)
+                    if (id != 0) try {
+                        preview = MediaPlayer.create(this, id)
+                        preview?.setOnCompletionListener { stopPreview() }
+                        preview?.start(); playingButton = play; play.text = "Ⅱ  توقف"
+                    } catch (_: Exception) { Toast.makeText(this, "پخش این آهنگ ممکن نشد", Toast.LENGTH_SHORT).show() }
+                }
+            }
+            row.addView(play, LinearLayout.LayoutParams(dp(96), dp(44)))
+            row.addView(space(6))
+            row.addView(action("انتخاب", Color.rgb(55, 48, 35), gold) {
+                stopPreview(); onSelected(resourceName); dialog.dismiss()
+            }, LinearLayout.LayoutParams(dp(78), dp(44)))
+            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        }
+        scroll.addView(list)
+        panel.addView(scroll, LinearLayout.LayoutParams(-1, dp(390)))
+        dialog.setOnDismissListener { stopPreview() }
         dialog.show()
     }
 
@@ -547,6 +627,11 @@ class MedicationRingingActivity : Activity() {
         val item = MedicationReminderStore.all(this).firstOrNull { it.id == reminderId }
         try {
             val selected = item?.soundUri?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+            val builtInId = item?.soundName?.takeIf { it.isNotBlank() && it != "پیش‌فرض" && it != "بی‌صدا" }?.let { resources.getIdentifier(it, "raw", packageName) } ?: 0
+            if (item?.soundName == "بی‌صدا") { /* intentionally silent */ }
+            else if (builtInId != 0) {
+                player = MediaPlayer.create(this, builtInId)?.apply { isLooping = true; setVolume(0.85f, 0.85f); start() }
+            } else {
             val uri = selected ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             if (uri != null) {
                 player = MediaPlayer().apply {
@@ -560,6 +645,7 @@ class MedicationRingingActivity : Activity() {
                     start()
                 }
                 if (item?.gradual != false) { volumeStep = 1; handler.postDelayed(volumeRamp, 1000) }
+            }
             }
         } catch (_: Exception) {
             try {
