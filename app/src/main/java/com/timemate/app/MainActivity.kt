@@ -435,44 +435,13 @@ class MainActivity : Activity() {
 
         val timeCard = section("زمان آلارم", "ساعت و دقیقه را انتخاب کن")
         val timeRow = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        fun timePicker(value: Int, max: Int): NumberPicker = NumberPicker(this).apply {
-            minValue = 0
-            maxValue = max
-            this.value = value.coerceIn(0, max)
-            wrapSelectorWheel = true
-            setFormatter { String.format(Locale.US, "%02d", it) }
-            descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
-            // High-contrast dark wheel with bright, larger digits.
-            setBackground(rounded(Color.rgb(31, 33, 39), 16))
-            setPadding(dp(4), dp(6), dp(4), dp(6))
-            try {
-                val wheelField = NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
-                wheelField.isAccessible = true
-                (wheelField.get(this) as? android.graphics.Paint)?.apply {
-                    color = Color.rgb(255, 250, 235)
-                    textSize = dp(34).toFloat()
-                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                    isAntiAlias = true
-                }
-                val inputField = NumberPicker::class.java.getDeclaredField("mInputText")
-                inputField.isAccessible = true
-                (inputField.get(this) as? EditText)?.apply {
-                    textSize = 32f
-                    setTextColor(Color.rgb(255, 250, 235))
-                    setHintTextColor(Color.rgb(255, 250, 235))
-                    setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD))
-                    gravity = Gravity.CENTER
-                }
-                val dividerField = NumberPicker::class.java.getDeclaredField("mSelectionDivider")
-                dividerField.isAccessible = true
-                dividerField.set(this, android.graphics.drawable.ColorDrawable(gold))
-            } catch (_: Exception) { }
-        }
+        fun timePicker(value: Int, max: Int): TimeWheelPicker =
+            TimeWheelPicker(this, max, value, gold, Color.rgb(255, 250, 235), Color.rgb(31, 33, 39))
         val hourPicker = timePicker(initial.hour, 23)
         val minutePicker = timePicker(initial.minute, 59)
-        timeRow.addView(hourPicker, LinearLayout.LayoutParams(dp(116), dp(138)))
-        timeRow.addView(label(":", 30f, gold, true, Gravity.CENTER).apply { setPadding(dp(10), 0, dp(10), 0) })
-        timeRow.addView(minutePicker, LinearLayout.LayoutParams(dp(116), dp(138)))
+        timeRow.addView(hourPicker, LinearLayout.LayoutParams(dp(124), dp(174)))
+        timeRow.addView(label(":", 30f, gold, true, Gravity.CENTER).apply { setPadding(dp(8), 0, dp(8), 0) })
+        timeRow.addView(minutePicker, LinearLayout.LayoutParams(dp(124), dp(174)))
         timeCard.addView(timeRow)
 
         val nameCard = section("عنوان آلارم")
@@ -684,6 +653,145 @@ class MainActivity : Activity() {
         if (::clockView.isInitialized) clockView.text = displayDigits(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()))
     }
 
+    /**
+     * Custom time wheel. Drawn by the app itself (no Android NumberPicker internals),
+     * so typography and contrast stay consistent across Samsung/Android versions.
+     */
+    private inner class TimeWheelPicker(
+        context: Context,
+        private val maximum: Int,
+        initialValue: Int,
+        private val accentColor: Int,
+        private val numberColor: Int,
+        private val wheelBackground: Int
+    ) : View(context) {
+        var value: Int = initialValue.coerceIn(0, maximum)
+            set(newValue) {
+                val normalized = ((newValue % (maximum + 1)) + maximum + 1) % (maximum + 1)
+                if (field != normalized) {
+                    val old = field
+                    field = normalized
+                    invalidate()
+                    valueListener?.invoke(old, normalized)
+                }
+            }
+
+        private var valueListener: ((Int, Int) -> Unit)? = null
+        private val mainPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = android.graphics.Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            color = numberColor
+        }
+        private val sidePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = android.graphics.Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            color = numberColor
+        }
+        private val accentPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = accentColor
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = dp(1).toFloat()
+        }
+        private val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = accentColor
+            alpha = 24
+            style = android.graphics.Paint.Style.FILL
+        }
+        private var downY = 0f
+        private var lastY = 0f
+        private var moved = false
+        private val stepDistance get() = dp(34).toFloat()
+
+        init {
+            isClickable = true
+            isFocusable = true
+            contentDescription = "انتخاب عدد؛ برای تغییر به بالا یا پایین بکشید"
+        }
+
+        fun setOnValueChangedListener(listener: (Int, Int) -> Unit) {
+            valueListener = listener
+        }
+
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val cx = w / 2f
+            val cy = h / 2f
+            val radius = dp(16).toFloat()
+            val rect = android.graphics.RectF(dp(3).toFloat(), cy - dp(29), w - dp(3).toFloat(), cy + dp(29))
+            val bg = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = wheelBackground
+                style = android.graphics.Paint.Style.FILL
+            }
+            canvas.drawRoundRect(android.graphics.RectF(0f, 0f, w, h), radius, radius, bg)
+            canvas.drawRoundRect(rect, dp(12).toFloat(), dp(12).toFloat(), fillPaint)
+            canvas.drawRoundRect(rect, dp(12).toFloat(), dp(12).toFloat(), accentPaint)
+
+            val selectedSize = 43f * resources.displayMetrics.scaledDensity
+            val sideSize = 25f * resources.displayMetrics.scaledDensity
+            mainPaint.textSize = selectedSize
+            sidePaint.textSize = sideSize
+
+            val top = ((value - 1 + maximum + 1) % (maximum + 1))
+            val bottom = ((value + 1) % (maximum + 1))
+            val top2 = ((value - 2 + 2 * (maximum + 1)) % (maximum + 1))
+            val bottom2 = ((value + 2) % (maximum + 1))
+
+            sidePaint.alpha = 105
+            canvas.drawText(String.format(Locale.US, "%02d", top2), cx, cy - dp(88).toFloat(), sidePaint)
+            sidePaint.alpha = 175
+            canvas.drawText(String.format(Locale.US, "%02d", top), cx, cy - dp(48).toFloat(), sidePaint)
+            mainPaint.color = numberColor
+            val baseline = cy - (mainPaint.ascent() + mainPaint.descent()) / 2f
+            canvas.drawText(String.format(Locale.US, "%02d", value), cx, baseline, mainPaint)
+            sidePaint.alpha = 175
+            canvas.drawText(String.format(Locale.US, "%02d", bottom), cx, cy + dp(58).toFloat(), sidePaint)
+            sidePaint.alpha = 105
+            canvas.drawText(String.format(Locale.US, "%02d", bottom2), cx, cy + dp(98).toFloat(), sidePaint)
+        }
+
+        override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    downY = event.y
+                    lastY = event.y
+                    moved = false
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    return true
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val delta = event.y - lastY
+                    if (kotlin.math.abs(event.y - downY) > dp(5)) moved = true
+                    if (kotlin.math.abs(delta) >= stepDistance) {
+                        val steps = (delta / stepDistance).toInt()
+                        value = value - steps
+                        lastY += steps * stepDistance
+                    }
+                    return true
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    if (!moved) {
+                        if (event.y < height / 2f) value = value - 1 else value = value + 1
+                    }
+                    performClick()
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    return true
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    return true
+                }
+            }
+            return true
+        }
+
+        override fun performClick(): Boolean {
+            super.performClick()
+            return true
+        }
+    }
+
     private fun showStopwatch() {
         window.statusBarColor = pageBackground
         window.navigationBarColor = pageBackground
@@ -836,37 +944,8 @@ class MainActivity : Activity() {
         fun createPicker(max: Int, initial: Int, caption: String): LinearLayout {
             val holder = column().apply { gravity = Gravity.CENTER }
             holder.addView(label(caption, 13f, gold, true, Gravity.CENTER))
-            val picker = NumberPicker(this).apply {
-                minValue = 0
-                maxValue = max
-                value = initial.coerceIn(0, max)
-                wrapSelectorWheel = true
-                setFormatter { value -> String.format(Locale.getDefault(), "%02d", value) }
-                descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
-                setBackground(rounded(champagne, 18))
-                setPadding(dp(3), dp(4), dp(3), dp(4))
-                setOnLongPressUpdateInterval(80L)
-                try {
-                    val paintField = NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
-                    paintField.isAccessible = true
-                    (paintField.get(this) as? android.graphics.Paint)?.apply {
-                        color = ink
-                        textSize = dp(56).toFloat()
-                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    }
-                    val inputField = NumberPicker::class.java.getDeclaredField("mInputText")
-                    inputField.isAccessible = true
-                    (inputField.get(this) as? EditText)?.apply {
-                        textSize = 56f
-                        setTextColor(ink)
-                        setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
-                    }
-                    val dividerField = NumberPicker::class.java.getDeclaredField("mSelectionDivider")
-                    dividerField.isAccessible = true
-                    dividerField.set(this, android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-                } catch (_: Exception) { }
-            }
-            holder.addView(picker, LinearLayout.LayoutParams(-1, dp(178)))
+            val picker = TimeWheelPicker(this, max, initial, champagneEdge, ink, champagne)
+            holder.addView(picker, LinearLayout.LayoutParams(-1, dp(190)))
             holder.tag = picker
             return holder
         }
@@ -874,15 +953,15 @@ class MainActivity : Activity() {
         val hoursHolder = createPicker(99, initialHours, "ساعت")
         val minutesHolder = createPicker(59, initialMinutes, "دقیقه")
         val secondsHolder = createPicker(59, initialSeconds, "ثانیه")
-        val hoursPicker = hoursHolder.tag as NumberPicker
-        val minutesPicker = minutesHolder.tag as NumberPicker
-        val secondsPicker = secondsHolder.tag as NumberPicker
+        val hoursPicker = hoursHolder.tag as TimeWheelPicker
+        val minutesPicker = minutesHolder.tag as TimeWheelPicker
+        val secondsPicker = secondsHolder.tag as TimeWheelPicker
 
         fun refreshPreview() {
             preview.text = String.format(Locale.getDefault(), "%02d : %02d : %02d",
                 hoursPicker.value, minutesPicker.value, secondsPicker.value)
         }
-        val listener = NumberPicker.OnValueChangeListener { _, _, _ -> refreshPreview() }
+        val listener: (Int, Int) -> Unit = { _, _ -> refreshPreview() }
         hoursPicker.setOnValueChangedListener(listener)
         minutesPicker.setOnValueChangedListener(listener)
         secondsPicker.setOnValueChangedListener(listener)
