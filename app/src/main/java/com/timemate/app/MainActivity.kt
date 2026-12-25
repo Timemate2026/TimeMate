@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.TimePickerDialog
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Bundle
@@ -35,7 +37,10 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : Activity() {
-    private data class AlarmItem(val hour: Int, val minute: Int, val enabled: Boolean, val label: String, val repeatDays: Set<Int> = emptySet(), val snoozeMinutes: Int = 5, val volume: Int = 80, val gradual: Boolean = true, val vibration: Boolean = true, val soundName: String = "پیش‌فرض")
+    private data class AlarmItem(val hour: Int, val minute: Int, val enabled: Boolean, val label: String, val repeatDays: Set<Int> = emptySet(), val snoozeMinutes: Int = 5, val volume: Int = 80, val gradual: Boolean = true, val vibration: Boolean = true, val soundName: String = "پیش‌فرض", val soundUri: String = "")
+    private var editingAlarmSoundUri = ""
+    private var alarmSoundButton: TextView? = null
+    private val alarmSoundPickerRequest = 7301
     private val alarmItems = mutableListOf<AlarmItem>()
     private var alarmScreenOpen = false
     private var alarmEditorOpen = false
@@ -325,7 +330,7 @@ class MainActivity : Activity() {
                     item.optBoolean("enabled", true), item.optString("label", "آلارم"),
                     days, item.optInt("snoozeMinutes", 5), item.optInt("volume", 80),
                     item.optBoolean("gradual", true), item.optBoolean("vibration", true),
-                    item.optString("soundName", "پیش‌فرض")
+                    item.optString("soundName", "پیش‌فرض"), item.optString("soundUri", "")
                 ))
             }
         } catch (_: Exception) { alarmItems.clear() }
@@ -341,7 +346,7 @@ class MainActivity : Activity() {
                 .put("enabled", item.enabled).put("label", item.label)
                 .put("repeatDays", days).put("snoozeMinutes", item.snoozeMinutes)
                 .put("volume", item.volume).put("gradual", item.gradual)
-                .put("vibration", item.vibration).put("soundName", item.soundName))
+                .put("vibration", item.vibration).put("soundName", item.soundName).put("soundUri", item.soundUri))
         }
         getSharedPreferences("timemate_alarms", Context.MODE_PRIVATE).edit().putString("items", array.toString()).apply()
     }
@@ -479,6 +484,8 @@ class MainActivity : Activity() {
         val selectedDays = initial.repeatDays.toMutableSet()
         var snooze = initial.snoozeMinutes
         var soundName = initial.soundName
+        editingAlarmSoundUri = initial.soundUri
+        alarmSoundButton = null
         var volumeValue = initial.volume
         var gradualEnabled = initial.gradual
         var vibrationEnabled = initial.vibration
@@ -597,20 +604,35 @@ class MainActivity : Activity() {
         refreshSnooze()
         snoozeCard.addView(label("زمان دلخواه را هم می‌توانیم در نسخه بعد اضافه کنیم.", 10f, muted, false, Gravity.START))
 
-        val soundCard = section("صدای زنگ")
+        val soundCard = section("صدای زنگ", "برای هر آلارم، صدای جداگانه انتخاب کن")
         lateinit var soundButton: TextView
-        soundButton = actionButton("♫   $soundName     تغییر صدا", Color.rgb(43, 43, 47), gold) {
-            val sounds = arrayOf("پیش‌فرض", "آرام", "دیجیتال", "زنگ کلاسیک")
-            val selected = sounds.indexOf(soundName).coerceAtLeast(0)
-            AlertDialog.Builder(this).setTitle("انتخاب صدای زنگ")
-                .setSingleChoiceItems(sounds, selected) { dialog, which ->
-                    soundName = sounds[which]
-                    soundButton.text = "♫   $soundName     تغییر صدا"
-                    dialog.dismiss()
-                }.setNegativeButton("بستن", null).show()
+        fun refreshAlarmSoundButton() {
+            val display = if (editingAlarmSoundUri.isNotBlank()) "آهنگ انتخابی از گوشی" else soundName
+            soundButton.text = "♫   $display     تغییر صدا"
         }
+        soundButton = actionButton("♫   $soundName     تغییر صدا", Color.rgb(43, 43, 47), gold) {
+            val choices = arrayOf("صدای پیش‌فرض گوشی", "انتخاب آهنگ از گوشی", "بی‌صدا")
+            AlertDialog.Builder(this).setTitle("انتخاب صدای بیدارباش")
+                .setItems(choices) { dialog, which ->
+                    when (which) {
+                        0 -> { soundName = "پیش‌فرض"; editingAlarmSoundUri = ""; refreshAlarmSoundButton() }
+                        1 -> {
+                            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE); type = "audio/*"
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                            }
+                            try { startActivityForResult(picker, alarmSoundPickerRequest) }
+                            catch (_: Exception) { android.widget.Toast.makeText(this, "امکان باز کردن فایل‌های صوتی وجود ندارد", android.widget.Toast.LENGTH_LONG).show() }
+                        }
+                        2 -> { soundName = "بی‌صدا"; editingAlarmSoundUri = ""; refreshAlarmSoundButton() }
+                    }
+                    dialog.dismiss()
+                }.show()
+        }
+        alarmSoundButton = soundButton
         soundCard.addView(soundButton, LinearLayout.LayoutParams(-1, dp(46)))
-        soundCard.addView(label("انتخاب صدا فعلاً در تنظیمات ذخیره می‌شود؛ پخش صدای واقعی در مرحله موتور آلارم متصل خواهد شد.", 10f, muted, false, Gravity.START))
+        if (editingAlarmSoundUri.isNotBlank()) soundButton.text = "♫   آهنگ انتخابی از گوشی     تغییر صدا"
+        soundCard.addView(label("می‌توانی صدای پیش‌فرض را نگه داری یا یک فایل صوتی از گوشی انتخاب کنی.", 10f, muted, false, Gravity.START))
 
         val volumeCard = section("بلندی صدای نهایی", "آلارم به‌تدریج تا این سطح صدا افزایش پیدا می‌کند")
         val volumeLabel = label("$volumeValue٪", 19f, Color.WHITE, true, Gravity.CENTER)
@@ -651,7 +673,7 @@ class MainActivity : Activity() {
 
         val save = actionButton("ذخیره تنظیمات  ✓", gold, Color.BLACK) {
             val name = nameInput.text.toString().trim().ifEmpty { "آلارم" }
-            val updated = AlarmItem(hourPicker.value, minutePicker.value, true, name, selectedDays.toSet(), snooze, volumeValue, gradualEnabled, vibrationEnabled, soundName)
+            val updated = AlarmItem(hourPicker.value, minutePicker.value, true, name, selectedDays.toSet(), snooze, volumeValue, gradualEnabled, vibrationEnabled, soundName, editingAlarmSoundUri)
             if (editIndex == null) {
                 alarmItems.add(updated)
             } else if (editIndex in alarmItems.indices) {
@@ -666,15 +688,18 @@ class MainActivity : Activity() {
         addGap(root, 10)
         if (existing != null) {
             root.addView(actionButton("حذف این آلارم", Color.rgb(65, 34, 34), Color.rgb(255, 170, 160)) {
-                AlertDialog.Builder(this).setTitle("حذف آلارم؟")
-                    .setMessage("این آلارم برای همیشه از فهرست حذف می‌شود.")
-                    .setNegativeButton("انصراف", null)
-                    .setPositiveButton("حذف") { _, _ ->
-                        if (editIndex != null && editIndex in alarmItems.indices) alarmItems.removeAt(editIndex)
-                        saveAlarmItems()
-                        syncAlarmSchedules()
-                        showAlarmScreen()
-                    }.show()
+                LuxuryConfirmDialog.show(
+                    context = this,
+                    title = "حذف آلارم؟",
+                    message = "این آلارم از فهرست بیدارباش حذف می‌شود و دیگر در زمان تعیین‌شده اجرا نخواهد شد.",
+                    positiveText = "حذف آلارم",
+                    accentColor = Color.rgb(224, 190, 122)
+                ) {
+                    if (editIndex != null && editIndex in alarmItems.indices) alarmItems.removeAt(editIndex)
+                    saveAlarmItems()
+                    syncAlarmSchedules()
+                    showAlarmScreen()
+                }
             }, LinearLayout.LayoutParams(-1, dp(48)))
         }
         scroll.addView(root)
@@ -1189,6 +1214,22 @@ class MainActivity : Activity() {
         val minutes = (ms / 60000) % 60
         val hours = ms / 3600000
         return String.format(Locale.getDefault(), "%02d:%02d:%02d.%02d", hours, minutes, seconds, centiseconds)
+    }
+
+    @Deprecated("Deprecated in Android")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == alarmSoundPickerRequest && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                editingAlarmSoundUri = uri.toString()
+                alarmSoundButton?.text = "♫   آهنگ انتخابی از گوشی     تغییر صدا"
+                alarmSoundButton?.let { it.isSelected = true }
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(this, "دسترسی به فایل انتخاب‌شده ذخیره نشد؛ دوباره انتخابش کن.", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     @Deprecated("Deprecated in Android")
