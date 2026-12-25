@@ -249,9 +249,7 @@ class MainActivity : Activity() {
         homeScreen = scroll
         setContentView(scroll)
         clockHandler.post(clockTick)
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 701)
-        }
+        requestNotificationPermissionIfNeeded()
         AlarmScheduler.scheduleAll(this)
     }
 
@@ -283,18 +281,37 @@ class MainActivity : Activity() {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         if (notificationManager.canUseFullScreenIntent()) return
         fullScreenPromptShown = true
-        AlertDialog.Builder(this)
-            .setTitle("فعال‌سازی نمایش تمام‌صفحه آلارم")
-            .setMessage("برای اینکه هنگام قفل بودن گوشی، صفحه زنگ و صدای آلارم خودکار اجرا شود، دسترسی «تمام‌صفحه» را برای TimeMate فعال کن. بدون این دسترسی ممکن است فقط نوتیفیکیشن نمایش داده شود.")
-            .setNegativeButton("بعداً", null)
-            .setPositiveButton("فعال‌سازی") { _, _ ->
-                try {
-                    startActivity(android.content.Intent(
-                        android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                        android.net.Uri.parse("package:$packageName")
-                    ))
-                } catch (_: Exception) { }
-            }.show()
+        LuxuryConfirmDialog.show(
+            context = this,
+            title = "نمایش کامل آلارم",
+            message = "برای نمایش صفحه زنگ روی صفحه قفل، دسترسی تمام‌صفحه را برای TimeMate فعال کن. در غیر این صورت ممکن است فقط اعلان آلارم نمایش داده شود.",
+            positiveText = "رفتن به تنظیمات",
+            cancelText = "فعلاً نه",
+            symbol = "◉"
+        ) {
+            try {
+                startActivity(android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    android.net.Uri.parse("package:$packageName")
+                ))
+            } catch (_: Exception) { }
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        LuxuryConfirmDialog.show(
+            context = this,
+            title = "اجازه اعلان‌ها",
+            message = "برای اینکه بیدارباش و یادآورهای TimeMate به‌موقع به تو خبر بدهند، اجازه نمایش اعلان‌ها لازم است.",
+            positiveText = "ادامه",
+            cancelText = "نه، فعلاً",
+            symbol = "♢"
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 701)
+        }
     }
 
     private fun syncAlarmSchedules() {
@@ -305,16 +322,19 @@ class MainActivity : Activity() {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             !(getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms()
         ) {
-            AlertDialog.Builder(this)
-                .setTitle("دسترسی آلارم دقیق")
-                .setMessage("برای اینکه آلارم TimeMate دقیقاً در زمان تعیین‌شده اجرا شود، دسترسی هشدار دقیق را فعال کن.")
-                .setNegativeButton("بعداً", null)
-                .setPositiveButton("فعال‌سازی") { _, _ ->
-                    try {
-                        startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                            android.net.Uri.parse("package:$packageName")))
-                    } catch (_: Exception) { }
-                }.show()
+            LuxuryConfirmDialog.show(
+                context = this,
+                title = "زمان‌بندی دقیق آلارم",
+                message = "برای اجرای آلارم دقیقاً در ساعت تعیین‌شده، اجازه هشدارهای دقیق اندروید را برای TimeMate فعال کن.",
+                positiveText = "فعال‌سازی",
+                cancelText = "بعداً",
+                symbol = "⏱"
+            ) {
+                try {
+                    startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        android.net.Uri.parse("package:$packageName")))
+                } catch (_: Exception) { }
+            }
         }
     }
 
