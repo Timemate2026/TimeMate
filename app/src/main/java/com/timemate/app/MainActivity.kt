@@ -45,6 +45,8 @@ class MainActivity : Activity() {
     private var musicPreviewPlayer: android.media.MediaPlayer? = null
     private var musicPreviewButton: TextView? = null
     private val alarmItems = mutableListOf<AlarmItem>()
+    private val selectedAlarmIndices = mutableSetOf<Int>()
+    private var alarmSelectionMode = false
     private var alarmScreenOpen = false
     private var alarmEditorOpen = false
     private var fullScreenPromptShown = false
@@ -554,7 +556,42 @@ class MainActivity : Activity() {
         addGap(root, 20)
 
         root.addView(label("آلارم‌های من", 18f, Color.WHITE, true, Gravity.START))
-        root.addView(label("هر آلارم را جداگانه مدیریت کن", 11f, muted, false, Gravity.START))
+        root.addView(label(if (alarmSelectionMode) "آلارم‌های موردنظر را انتخاب کن" else "برای انتخاب چند آلارم، یکی را چند لحظه نگه دار", 12f, muted, false, Gravity.START))
+        addGap(root, 10)
+        if (alarmSelectionMode) {
+            val selectionBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            selectionBar.addView(actionButton(if (selectedAlarmIndices.size == alarmItems.size) "لغو همه" else "انتخاب همه", Color.rgb(48, 41, 29), gold) {
+                if (selectedAlarmIndices.size == alarmItems.size) selectedAlarmIndices.clear() else selectedAlarmIndices.addAll(alarmItems.indices)
+                showAlarmScreen()
+            }, LinearLayout.LayoutParams(0, dp(48), 1f))
+            selectionBar.addView(spaceWidth(7))
+            val deleteButton = actionButton("حذف (" + selectedAlarmIndices.size + ")", Color.rgb(83, 35, 35), Color.rgb(255, 190, 180)) {
+                if (selectedAlarmIndices.isNotEmpty()) {
+                    val count = selectedAlarmIndices.size
+                    LuxuryConfirmDialog.show(context = this, title = "حذف آلارم‌های انتخاب‌شده؟",
+                        message = "$count آلارم برای همیشه از فهرست بیدارباش حذف می‌شود.",
+                        positiveText = "حذف $count آلارم", accentColor = Color.rgb(255, 170, 160)) {
+                        selectedAlarmIndices.sortedDescending().forEach { index ->
+                            if (index in alarmItems.indices) alarmItems.removeAt(index)
+                        }
+                        selectedAlarmIndices.clear()
+                        alarmSelectionMode = false
+                        saveAlarmItems()
+                        syncAlarmSchedules()
+                        updateHomeBadges()
+                        showAlarmScreen()
+                    }
+                }
+            }
+            deleteButton.isEnabled = selectedAlarmIndices.isNotEmpty()
+            deleteButton.alpha = if (deleteButton.isEnabled) 1f else 0.45f
+            selectionBar.addView(deleteButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+            selectionBar.addView(spaceWidth(7))
+            selectionBar.addView(actionButton("لغو", Color.rgb(45, 45, 48), Color.WHITE) {
+                selectedAlarmIndices.clear(); alarmSelectionMode = false; showAlarmScreen()
+            }, LinearLayout.LayoutParams(dp(64), dp(48)))
+            root.addView(selectionBar, matchWrap())
+        }
         addGap(root, 12)
 
         if (alarmItems.isEmpty()) {
@@ -576,24 +613,45 @@ class MainActivity : Activity() {
                     setBackground(rounded(surface, 18))
                 }
                 val time = String.format(Locale.US, "%02d:%02d", item.hour, item.minute)
+                val isSelected = index in selectedAlarmIndices
+                if (isSelected) card.setBackground(roundedGradient(intArrayOf(Color.rgb(65, 52, 31), Color.rgb(39, 34, 27)), 18))
+                card.addView(label(if (isSelected) "✓" else if (alarmSelectionMode) "○" else "⋮", 23f, if (isSelected) gold else muted, true, Gravity.CENTER), LinearLayout.LayoutParams(dp(34), dp(48)))
                 val details = column()
                 details.addView(label(displayDigits(time), 34f, if (item.enabled) Color.WHITE else muted, true, Gravity.START))
                 details.addView(label(item.label, 12f, muted, false, Gravity.START))
                 val repeatText = if (item.repeatDays.isEmpty()) "یک‌بار" else "تکرار: " + item.repeatDays.sorted().joinToString("، ") { dayName(it) }
                 details.addView(label(repeatText, 10f, gold, false, Gravity.START))
-                details.setOnClickListener { showAlarmEditor(index) }
-                details.isClickable = true
                 card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
                 val toggle = actionButton(if (item.enabled) "روشن" else "خاموش", if (item.enabled) Color.rgb(65, 53, 32) else Color.rgb(45, 45, 48), if (item.enabled) gold else muted) {
-                    alarmItems[index] = item.copy(enabled = !item.enabled)
-                    saveAlarmItems()
-                    syncAlarmSchedules()
-                    updateHomeBadges()
-                    showAlarmScreen()
+                    if (alarmSelectionMode) {
+                        if (!selectedAlarmIndices.add(index)) selectedAlarmIndices.remove(index)
+                        showAlarmScreen()
+                    } else {
+                        alarmItems[index] = item.copy(enabled = !item.enabled)
+                        saveAlarmItems(); syncAlarmSchedules(); updateHomeBadges(); showAlarmScreen()
+                    }
                 }
-                card.addView(toggle, LinearLayout.LayoutParams(dp(72), dp(42)))
+                if (alarmSelectionMode) {
+                    toggle.text = if (isSelected) "انتخاب" else "گزینش"
+                    toggle.setOnClickListener {
+                        if (!selectedAlarmIndices.add(index)) selectedAlarmIndices.remove(index)
+                        showAlarmScreen()
+                    }
+                }
                 card.isClickable = true
-                card.setOnClickListener { showAlarmEditor(index) }
+                card.setOnLongClickListener {
+                    alarmSelectionMode = true
+                    if (!selectedAlarmIndices.add(index)) selectedAlarmIndices.remove(index)
+                    showAlarmScreen()
+                    true
+                }
+                card.setOnClickListener {
+                    if (alarmSelectionMode) {
+                        if (!selectedAlarmIndices.add(index)) selectedAlarmIndices.remove(index)
+                        showAlarmScreen()
+                    } else showAlarmEditor(index)
+                }
+                details.setOnClickListener { card.performClick() }
                 root.addView(card, matchWrap())
                 addGap(root, 10)
             }
