@@ -2,6 +2,7 @@ package com.timemate.app
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.TimePickerDialog
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -19,6 +20,9 @@ import android.widget.LinearLayout
 import android.widget.NumberPicker
 import android.widget.ScrollView
 import android.widget.TextView
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Calendar
 import android.text.InputType
 import android.os.Build
 import android.os.VibrationEffect
@@ -28,6 +32,8 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : Activity() {
+    private data class AlarmItem(val hour: Int, val minute: Int, val enabled: Boolean, val label: String)
+    private val alarmItems = mutableListOf<AlarmItem>()
     private val gold = Color.rgb(218, 181, 108)
     private val pageBackground = Color.rgb(12, 13, 16)
     private val surface = Color.rgb(25, 26, 30)
@@ -200,7 +206,11 @@ class MainActivity : Activity() {
 
         // Feature tiles - visual layout only; actions will be wired in the next development step.
         val rowOne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        rowOne.addView(featureTile("⏰", "بیدارباش", "هشدارهای روزانه"), LinearLayout.LayoutParams(0, dp(112), 1f))
+        val alarmTile = featureTile("⏰", "بیدارباش", "هشدارهای روزانه")
+        alarmTile.isClickable = true
+        alarmTile.isFocusable = true
+        alarmTile.setOnClickListener { showAlarmScreen() }
+        rowOne.addView(alarmTile, LinearLayout.LayoutParams(0, dp(112), 1f))
         rowOne.addView(spaceWidth(10))
         rowOne.addView(featureTile("📝", "یادآورها", "کارهای مهم"), LinearLayout.LayoutParams(0, dp(112), 1f))
         root.addView(rowOne)
@@ -228,6 +238,138 @@ class MainActivity : Activity() {
         clockHandler.post(clockTick)
     }
 
+
+
+    private fun loadAlarmItems() {
+        alarmItems.clear()
+        val raw = getSharedPreferences("timemate_alarms", Context.MODE_PRIVATE).getString("items", "[]") ?: "[]"
+        try {
+            val array = JSONArray(raw)
+            for (i in 0 until array.length()) {
+                val item = array.getJSONObject(i)
+                alarmItems.add(AlarmItem(item.optInt("hour"), item.optInt("minute"), item.optBoolean("enabled", true), item.optString("label", "آلارم")))
+            }
+        } catch (_: Exception) { alarmItems.clear() }
+    }
+
+    private fun saveAlarmItems() {
+        val array = JSONArray()
+        alarmItems.forEach { item ->
+            array.put(JSONObject().put("hour", item.hour).put("minute", item.minute).put("enabled", item.enabled).put("label", item.label))
+        }
+        getSharedPreferences("timemate_alarms", Context.MODE_PRIVATE).edit().putString("items", array.toString()).apply()
+    }
+
+    private fun showAlarmScreen() {
+        loadAlarmItems()
+        window.statusBarColor = pageBackground
+        window.navigationBarColor = pageBackground
+        window.decorView.systemUiVisibility = 0
+        val root = column().apply {
+            setPadding(dp(22), dp(22), dp(22), dp(26))
+            setBackgroundColor(pageBackground)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        header.addView(label("‹  بازگشت", 15f, gold, true, Gravity.START).apply {
+            isClickable = true
+            setOnClickListener { setContentView(homeScreen) }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(label("TIMEMATE", 14f, muted, true, Gravity.END))
+        root.addView(header)
+        addGap(root, 28)
+        root.addView(label("بیدارباش", 28f, Color.WHITE, true, Gravity.START))
+        root.addView(label("برای شروع روزت، زمان مناسب را تنظیم کن.", 13f, muted, false, Gravity.START))
+        addGap(root, 20)
+
+        val summary = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 22))
+        }
+        val activeCount = alarmItems.count { it.enabled }
+        val summaryText = column()
+        summaryText.addView(label("آلارم‌های فعال", 13f, Color.rgb(220, 207, 183), true, Gravity.START))
+        summaryText.addView(label("$activeCount", 34f, Color.WHITE, true, Gravity.START))
+        summary.addView(summaryText, LinearLayout.LayoutParams(0, -2, 1f))
+        summary.addView(label("⏰", 42f, gold, true, Gravity.CENTER))
+        root.addView(summary, matchWrap())
+        addGap(root, 22)
+
+        root.addView(label("آلارم‌های من", 18f, Color.WHITE, true, Gravity.START))
+        root.addView(label("هر آلارم را جداگانه مدیریت کن", 11f, muted, false, Gravity.START))
+        addGap(root, 12)
+
+        if (alarmItems.isEmpty()) {
+            val empty = column().apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(20), dp(34), dp(20), dp(34))
+                setBackground(rounded(surface, 20))
+            }
+            empty.addView(label("◷", 42f, gold, true, Gravity.CENTER))
+            empty.addView(label("هنوز آلارمی نساختی", 16f, Color.WHITE, true, Gravity.CENTER))
+            empty.addView(label("با دکمه زیر اولین بیدارباشت را اضافه کن.", 12f, muted, false, Gravity.CENTER))
+            root.addView(empty, matchWrap())
+        } else {
+            alarmItems.forEachIndexed { index, item ->
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(16), dp(14), dp(16), dp(14))
+                    setBackground(rounded(surface, 18))
+                }
+                val time = String.format(Locale.US, "%02d:%02d", item.hour, item.minute)
+                val details = column()
+                details.addView(label(displayDigits(time), 34f, if (item.enabled) Color.WHITE else muted, true, Gravity.START))
+                details.addView(label(item.label, 12f, muted, false, Gravity.START))
+                details.addView(label("یک‌بار • تنظیمات بیشتر در مرحله بعد", 10f, gold, false, Gravity.START))
+                card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+                val toggle = actionButton(if (item.enabled) "روشن" else "خاموش", if (item.enabled) Color.rgb(65, 53, 32) else Color.rgb(45, 45, 48), if (item.enabled) gold else muted) {
+                    alarmItems[index] = item.copy(enabled = !item.enabled)
+                    saveAlarmItems()
+                    showAlarmScreen()
+                }
+                card.addView(toggle, LinearLayout.LayoutParams(dp(72), dp(42)))
+                root.addView(card, matchWrap())
+                addGap(root, 10)
+            }
+        }
+
+        val addButton = actionButton("＋   افزودن آلارم", gold, Color.BLACK) { showAddAlarmDialog() }
+        addButton.textSize = 17f
+        root.addView(addButton, LinearLayout.LayoutParams(-1, dp(58)))
+        addGap(root, 12)
+        root.addView(label("تنظیمات صدا، افزایش تدریجی و Snooze در مرحله بعد به هر آلارم متصل می‌شوند.", 11f, muted, false, Gravity.CENTER))
+        setContentView(root)
+    }
+
+    private fun showAddAlarmDialog() {
+        val now = Calendar.getInstance()
+        TimePickerDialog(this, { _, hour, minute ->
+            val titleInput = EditText(this).apply {
+                hint = "عنوان آلارم (مثلاً بیدار شدن)"
+                setText("آلارم")
+                textSize = 15f
+                setTextColor(Color.WHITE)
+                setHintTextColor(muted)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                setBackground(rounded(surface, 12))
+            }
+            AlertDialog.Builder(this)
+                .setTitle("نام آلارم")
+                .setView(titleInput)
+                .setNegativeButton("انصراف", null)
+                .setPositiveButton("ذخیره") { _, _ ->
+                    val name = titleInput.text.toString().trim().ifEmpty { "آلارم" }
+                    alarmItems.add(AlarmItem(hour, minute, true, name))
+                    alarmItems.sortWith(compareBy<AlarmItem> { it.hour }.thenBy { it.minute })
+                    saveAlarmItems()
+                    showAlarmScreen()
+                }
+                .show()
+        }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true).show()
+    }
 
     private fun homeDateText(): String {
         val now = Date()
