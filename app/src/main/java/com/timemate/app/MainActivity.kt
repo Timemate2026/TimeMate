@@ -183,12 +183,42 @@ class MainActivity : Activity() {
         dateView = label(homeDateText(), 17f, Color.WHITE, true, Gravity.CENTER)
         dateCard.addView(dateView)
         dateCard.addView(label(if (isEnglishHome) "Swipe to view the other calendar" else "برای دیدن تقویم دیگر، به چپ یا راست بکش", 10f, muted, false, Gravity.CENTER))
+        var dateCardAnimating = false
+        dateCard.cameraDistance = dp(1800).toFloat()
         val swipeDetector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: android.view.MotionEvent): Boolean = true
             override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                if (e1 != null && kotlin.math.abs(e1.x - e2.x) > dp(45) && kotlin.math.abs(velocityX) > dp(80)) {
-                    showAlternateCalendar = !showAlternateCalendar
-                    dateView.text = homeDateText()
+                if (e1 != null && !dateCardAnimating &&
+                    kotlin.math.abs(e1.x - e2.x) > dp(45) &&
+                    kotlin.math.abs(velocityX) > dp(80) &&
+                    kotlin.math.abs(e1.x - e2.x) > kotlin.math.abs(e1.y - e2.y)) {
+                    dateCardAnimating = true
+                    val direction = if (e2.x < e1.x) -1f else 1f
+                    val travel = (dateCard.width * 0.72f).coerceAtLeast(dp(120).toFloat())
+                    dateCard.animate()
+                        .translationX(direction * travel)
+                        .rotationY(direction * 42f)
+                        .scaleX(0.94f)
+                        .alpha(0.72f)
+                        .setDuration(170)
+                        .withEndAction {
+                            showAlternateCalendar = !showAlternateCalendar
+                            dateView.text = homeDateText()
+                            dateCard.translationX = -direction * travel
+                            dateCard.rotationY = -direction * 42f
+                            dateCard.scaleX = 0.94f
+                            dateCard.alpha = 0.72f
+                            dateCard.animate()
+                                .translationX(0f)
+                                .rotationY(0f)
+                                .scaleX(1f)
+                                .alpha(1f)
+                                .setDuration(260)
+                                .setInterpolator(android.view.animation.DecelerateInterpolator())
+                                .withEndAction { dateCardAnimating = false }
+                                .start()
+                        }
+                        .start()
                     return true
                 }
                 return false
