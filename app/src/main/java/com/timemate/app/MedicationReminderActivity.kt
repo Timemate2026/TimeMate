@@ -150,9 +150,7 @@ class MedicationReminderActivity : Activity() {
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 71)
-        }
+        requestNotificationPermissionIfNeeded()
         showList()
     }
 
@@ -440,14 +438,38 @@ class MedicationReminderActivity : Activity() {
         dialog.show()
     }
 
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        ) return
+        LuxuryConfirmDialog.show(
+            context = this,
+            title = "اجازه اعلان‌ها",
+            message = "برای نمایش به‌موقع یادآورهای دارو و هشدارهای TimeMate، اجازه اعلان‌ها لازم است.",
+            positiveText = "ادامه",
+            cancelText = "فعلاً نه",
+            symbol = "♢"
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 71)
+        }
+    }
+
     private fun requestExactAlarmPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
             if (!manager.canScheduleExactAlarms()) {
-                Toast.makeText(this, "برای هشدار دقیق، مجوز آلارم را فعال کن.", Toast.LENGTH_LONG).show()
-                try {
-                    startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
-                } catch (_: Exception) { }
+                LuxuryConfirmDialog.show(
+                    context = this,
+                    title = "زمان‌بندی دقیق دارو",
+                    message = "برای اینکه یادآور دارو در فاصله‌های زمانی ثبت‌شده اجرا شود، اجازه هشدار دقیق اندروید را فعال کن.",
+                    positiveText = "فعال‌سازی",
+                    cancelText = "بعداً",
+                    symbol = "⏱"
+                ) {
+                    try {
+                        startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+                    } catch (_: Exception) { }
+                }
             }
         }
     }
