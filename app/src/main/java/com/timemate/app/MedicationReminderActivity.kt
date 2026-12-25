@@ -150,8 +150,8 @@ class MedicationReminderActivity : Activity() {
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
-        requestNotificationPermissionIfNeeded()
         showList()
+        requestNotificationPermissionIfNeeded()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
