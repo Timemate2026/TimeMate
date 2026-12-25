@@ -41,6 +41,8 @@ class MainActivity : Activity() {
     private var editingAlarmSoundUri = ""
     private var alarmSoundButton: TextView? = null
     private val alarmSoundPickerRequest = 7301
+    private var musicPreviewPlayer: android.media.MediaPlayer? = null
+    private var musicPreviewButton: TextView? = null
     private val alarmItems = mutableListOf<AlarmItem>()
     private var alarmScreenOpen = false
     private var alarmEditorOpen = false
@@ -351,6 +353,91 @@ class MainActivity : Activity() {
         getSharedPreferences("timemate_alarms", Context.MODE_PRIVATE).edit().putString("items", array.toString()).apply()
     }
 
+    private fun stopMusicPreview() {
+        try { musicPreviewPlayer?.stop() } catch (_: Exception) { }
+        try { musicPreviewPlayer?.release() } catch (_: Exception) { }
+        musicPreviewPlayer = null
+        musicPreviewButton?.text = "▶  پخش"
+        musicPreviewButton = null
+    }
+
+    private fun showBuiltInMusicPicker(onSelected: (String) -> Unit) {
+        stopMusicPreview()
+        val tracks = listOf(
+            "alex_productions_epic" to "Alex Productions · Epic",
+            "batchbug_sweet_dreams" to "BatchBug · Sweet Dreams",
+            "christmas_little_stars" to "Christmas · Little Stars",
+            "colorful_flowers" to "Colorful Flowers",
+            "evening_improvisation_with_ethera" to "Evening Improvisation",
+            "feel_good" to "Feel Good",
+            "fluffing_a_duck" to "Fluffing a Duck",
+            "future_technology" to "Future Technology",
+            "halloween_kids_night" to "Halloween Kids Night",
+            "halloween_night" to "Halloween Night",
+            "luke_bergs_tropical_soulmp3" to "Luke Bergs · Tropical Soul",
+            "powerful_trap" to "Powerful Trap",
+            "roa_music_summer_madness" to "ROA · Summer Madness",
+            "sakura_girl_sunflower" to "Sakura Girl · Sunflower",
+            "sakura_girl_teddy_bear" to "Sakura Girl · Teddy Bear",
+            "sunset_landscape" to "Sunset Landscape",
+            "welcome_to_christmas" to "Welcome to Christmas"
+        )
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            setBackgroundColor(pageBackground)
+        }
+        panel.addView(label("موسیقی دلخواهت را انتخاب کن", 19f, Color.WHITE, true, Gravity.CENTER))
+        panel.addView(label("قبل از ذخیره، هر آهنگ را گوش کن", 12f, muted, false, Gravity.CENTER))
+        val scroll = ScrollView(this)
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val dialog = AlertDialog.Builder(this).setView(panel).setNegativeButton("بستن", null).create()
+        tracks.forEach { (resourceName, title) ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+                background = rounded(surface, 16)
+            }
+            val name = column()
+            name.addView(label("♫", 18f, gold, true, Gravity.START))
+            name.addView(label(title, 13f, Color.WHITE, true, Gravity.START))
+            row.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
+            val play = actionButton("▶  پخش", Color.rgb(48, 41, 29), gold) {
+                if (musicPreviewPlayer != null && musicPreviewButton === play) {
+                    stopMusicPreview()
+                } else {
+                    stopMusicPreview()
+                    val id = resources.getIdentifier(resourceName, "raw", packageName)
+                    if (id != 0) {
+                        try {
+                            musicPreviewPlayer = android.media.MediaPlayer.create(this, id)
+                            musicPreviewPlayer?.setOnCompletionListener { stopMusicPreview() }
+                            musicPreviewPlayer?.start()
+                            musicPreviewButton = play
+                            play.text = "Ⅱ  توقف"
+                        } catch (_: Exception) {
+                            android.widget.Toast.makeText(this, "پخش این آهنگ ممکن نشد", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+            row.addView(play, LinearLayout.LayoutParams(dp(104), dp(42)))
+            val choose = actionButton("انتخاب", Color.rgb(55, 48, 35), gold) {
+                stopMusicPreview()
+                onSelected(resourceName)
+                dialog.dismiss()
+            }
+            row.addView(spaceWidth(7))
+            row.addView(choose, LinearLayout.LayoutParams(dp(78), dp(42)))
+            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+        scroll.addView(list)
+        panel.addView(scroll, LinearLayout.LayoutParams(-1, dp(390)))
+        dialog.setOnDismissListener { stopMusicPreview() }
+        dialog.show()
+    }
+
     private fun showAlarmScreen() {
         alarmScreenOpen = true
         alarmEditorOpen = false
@@ -611,11 +698,15 @@ class MainActivity : Activity() {
             soundButton.text = "♫   $display     تغییر صدا"
         }
         soundButton = actionButton("♫   $soundName     تغییر صدا", Color.rgb(43, 43, 47), gold) {
-            val choices = arrayOf("صدای پیش‌فرض گوشی", "انتخاب آهنگ از گوشی", "بی‌صدا")
-            AlertDialog.Builder(this).setTitle("انتخاب صدای بیدارباش")
+            val choices = arrayOf("♪  آهنگ‌های داخلی TimeMate", "▣  انتخاب آهنگ از گوشی", "◉  صدای پیش‌فرض گوشی", "خاموش")
+            AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
                 .setItems(choices) { dialog, which ->
                     when (which) {
-                        0 -> { soundName = "پیش‌فرض"; editingAlarmSoundUri = ""; refreshAlarmSoundButton() }
+                        0 -> showBuiltInMusicPicker { selected ->
+                            soundName = selected
+                            editingAlarmSoundUri = ""
+                            refreshAlarmSoundButton()
+                        }
                         1 -> {
                             val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                                 addCategory(Intent.CATEGORY_OPENABLE); type = "audio/*"
@@ -624,7 +715,8 @@ class MainActivity : Activity() {
                             try { startActivityForResult(picker, alarmSoundPickerRequest) }
                             catch (_: Exception) { android.widget.Toast.makeText(this, "امکان باز کردن فایل‌های صوتی وجود ندارد", android.widget.Toast.LENGTH_LONG).show() }
                         }
-                        2 -> { soundName = "بی‌صدا"; editingAlarmSoundUri = ""; refreshAlarmSoundButton() }
+                        2 -> { soundName = "پیش‌فرض"; editingAlarmSoundUri = ""; refreshAlarmSoundButton() }
+                        3 -> { soundName = "بی‌صدا"; editingAlarmSoundUri = ""; refreshAlarmSoundButton() }
                     }
                     dialog.dismiss()
                 }.show()
