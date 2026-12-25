@@ -182,12 +182,12 @@ class GeneralReminderRingingActivity : Activity() {
             val task = object : Runnable {
                 override fun run() {
                     if (volume > 0) {
-                        // Three short stopwatch-style beeps, then repeat the pattern every 30 seconds.
+                        // Three short stopwatch-style beeps, then repeat the pattern every 15 seconds.
                         toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
                         beepHandler.postDelayed({ toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 180) }, 330L)
                         beepHandler.postDelayed({ toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 180) }, 660L)
                     }
-                    beepHandler.postDelayed(this, 30_000L)
+                    beepHandler.postDelayed(this, 15_000L)
                 }
             }
             beepTask = task
