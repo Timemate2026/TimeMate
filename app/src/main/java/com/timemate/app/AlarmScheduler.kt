@@ -266,7 +266,7 @@ class AlarmRingingActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(26), dp(34), dp(26), dp(22))
+            setPadding(dp(26), dp(30), dp(26), dp(54))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(Color.rgb(10, 13, 23), Color.rgb(18, 21, 31), Color.rgb(9, 12, 20))
@@ -296,11 +296,11 @@ class AlarmRingingActivity : Activity() {
 
         val clock = TextView(this).apply {
             text = String.format(Locale.getDefault(), "%02d:%02d", current.hour, current.minute)
-            textSize = 68f
+            textSize = 72f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             letterSpacing = -0.035f
-            setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL))
+            setTypeface(android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL))
             includeFontPadding = false
             setPadding(0, dp(3), 0, dp(4))
         }
@@ -324,7 +324,8 @@ class AlarmRingingActivity : Activity() {
             setPadding(0, dp(4), 0, dp(12))
         }
         root.addView(subtitle, LinearLayout.LayoutParams(-1, -2))
-        root.addView(android.view.View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        root.addView(android.view.View(this), LinearLayout.LayoutParams(1, 0, 0.8f))
+        root.addView(android.view.View(this), LinearLayout.LayoutParams(1, dp(12)))
 
         val snooze = TextView(this).apply {
             text = "☾   چرت " + current.snoozeMinutes + " دقیقه‌ای"
@@ -344,7 +345,8 @@ class AlarmRingingActivity : Activity() {
                 finishRinging(cancelPendingSnooze = false)
             }
         }
-        root.addView(snooze, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(22) })
+        root.addView(snooze, LinearLayout.LayoutParams(-1, -2))
+        root.addView(android.view.View(this), LinearLayout.LayoutParams(1, 0, 0.55f))
 
         val slideTitle = TextView(this).apply {
             text = "برای خاموش کردن آلارم، بکشید"
