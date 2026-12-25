@@ -60,10 +60,11 @@ object TimeMateCalendarUi {
     fun show(context: Context, initialMillis: Long, onSelected: (Long) -> Unit) {
         val english = isEnglish(context)
         val selected = calendar(english).apply { timeInMillis = initialMillis }
-        val gold = Color.rgb(218, 181, 108)
-        val mint = Color.rgb(119, 225, 201)
-        val bg = Color.rgb(17, 19, 23)
-        val surface = Color.rgb(35, 37, 42)
+        val gold = Color.rgb(181, 132, 54)
+        val mint = Color.rgb(30, 112, 101)
+        val bg = Color.rgb(20, 23, 27)
+        val surface = Color.rgb(250, 245, 234)
+        val ink = Color.rgb(35, 31, 25)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = if (english) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
@@ -75,23 +76,49 @@ object TimeMateCalendarUi {
         }
         val title = TextView(context).apply {
             text = if (english) "SELECT DATE" else "انتخاب تاریخ"
-            textSize = 17f; setTextColor(gold); typeface = Typeface.DEFAULT_BOLD
+            textSize = 20f; setTextColor(Color.rgb(244, 211, 151)); typeface = Typeface.create("sans-serif", Typeface.BOLD)
             gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(context, 4))
         }
         root.addView(title, LinearLayout.LayoutParams(-1, -2))
         val subtitle = TextView(context).apply {
             text = if (english) "Gregorian calendar" else "تقویم رسمی هجری شمسی"
-            textSize = 11f; setTextColor(mint); gravity = Gravity.CENTER
+            textSize = 13f; setTextColor(Color.rgb(190, 211, 204)); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(context, 12))
         }
         root.addView(subtitle, LinearLayout.LayoutParams(-1, -2))
 
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         fun picker(): NumberPicker = NumberPicker(context).apply {
-            setBackground(GradientDrawable().apply { setColor(surface); cornerRadius = dp(context, 12).toFloat() })
+            setBackground(GradientDrawable().apply {
+                setColor(surface)
+                cornerRadius = dp(context, 15).toFloat()
+                setStroke(dp(context, 1), Color.rgb(218, 194, 151))
+            })
             descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
             wrapSelectorWheel = true
             setOnLongPressUpdateInterval(120)
+            try {
+                val paintField = NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
+                paintField.isAccessible = true
+                (paintField.get(this) as? android.graphics.Paint)?.apply {
+                    color = ink
+                    textSize = dp(context, 23).toFloat()
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                    isAntiAlias = true
+                }
+            } catch (_: Exception) { }
+            post {
+                val inputId = context.resources.getIdentifier("numberpicker_input", "id", "android")
+                val input = if (inputId != 0) findViewById<android.widget.EditText>(inputId) else null
+                input?.apply {
+                    setTextColor(ink)
+                    textSize = 23f
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                    setSelectAllOnFocus(false)
+                    background = null
+                }
+                invalidate()
+            }
         }
         val dayPicker = picker()
         val monthPicker = picker()
@@ -133,7 +160,7 @@ object TimeMateCalendarUi {
         root.addView(row, LinearLayout.LayoutParams(-1, -2))
         val preview = TextView(context).apply {
             text = formatDate(context, initialMillis)
-            textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            textSize = 16f; setTextColor(Color.rgb(255, 242, 216)); typeface = Typeface.create("sans-serif", Typeface.BOLD); gravity = Gravity.CENTER
             setPadding(0, dp(context, 12), 0, dp(context, 4))
         }
         root.addView(preview, LinearLayout.LayoutParams(-1, -2))
@@ -143,8 +170,16 @@ object TimeMateCalendarUi {
         dialog.setOnShowListener {
             dialog.window?.setBackgroundDrawable(GradientDrawable().apply { setColor(bg); cornerRadius = dp(context, 22).toFloat() })
             dialog.window?.setLayout((context.resources.displayMetrics.widthPixels * 0.92f).toInt(), -2)
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(gold)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(mint)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
+                setTextColor(Color.rgb(244, 211, 151))
+                textSize = 16f
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
+                setTextColor(Color.rgb(151, 218, 202))
+                textSize = 15f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
                 val result = calendar(english).apply {
                     clear()
