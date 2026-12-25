@@ -319,6 +319,19 @@ class MainActivity : Activity() {
         activeBadge.addView(label("$activeCount", 19f, Color.WHITE, true, Gravity.CENTER))
         activeBadge.addView(label("فعال", 9f, Color.rgb(220, 207, 183), true, Gravity.CENTER))
         titleRow.addView(activeBadge, LinearLayout.LayoutParams(dp(66), dp(90)))
+        val medicationCount = MedicationReminderStore.all(this).size
+        if (medicationCount > 0) {
+            titleRow.addView(spaceWidth(7))
+            val medicationBadge = column().apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(7), dp(6), dp(7), dp(6))
+                setBackground(roundedGradient(intArrayOf(Color.rgb(25, 54, 57), Color.rgb(20, 38, 43)), 15))
+            }
+            medicationBadge.addView(label("💊", 23f, Color.rgb(116, 218, 205), true, Gravity.CENTER))
+            medicationBadge.addView(label("$medicationCount", 19f, Color.WHITE, true, Gravity.CENTER))
+            medicationBadge.addView(label("دارویی", 9f, Color.rgb(174, 226, 218), true, Gravity.CENTER))
+            titleRow.addView(medicationBadge, LinearLayout.LayoutParams(dp(66), dp(90)))
+        }
         root.addView(titleRow, matchWrap())
         addGap(root, 20)
 
