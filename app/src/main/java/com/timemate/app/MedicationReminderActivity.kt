@@ -434,7 +434,7 @@ class MedicationRingingActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
-        else { @Suppress("DEPRECATION"); window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON) }
+        else { window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON) }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
         val bgTop = Color.rgb(8, 24, 28); val bgBottom = Color.rgb(10, 15, 22)
         val mint = Color.rgb(119, 225, 201); val gold = Color.rgb(231, 194, 126); val muted = Color.rgb(171, 190, 194)
@@ -463,7 +463,7 @@ class MedicationRingingActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
     private fun startReminderAlert() {
         try { val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION); if (uri != null) player = MediaPlayer().apply { setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()); setDataSource(this@MedicationRingingActivity, uri); isLooping = true; setVolume(0.85f, 0.85f); prepare(); start() } } catch (_: Exception) { }
-        try { vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator; if (Build.VERSION.SDK_INT >= 26) vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 450, 450), 0)) else { @Suppress("DEPRECATION"); vibrator?.vibrate(longArrayOf(0, 450, 450), 0) } } catch (_: Exception) { }
+        try { vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator; if (Build.VERSION.SDK_INT >= 26) vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 450, 450), 0)) else { vibrator?.vibrate(longArrayOf(0, 450, 450), 0) } } catch (_: Exception) { }
     }
     private fun closeReminderAlert() { (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(reminderId.hashCode()); finish() }
     override fun onDestroy() { handler.removeCallbacksAndMessages(null); try { player?.stop() } catch (_: Exception) { }; try { player?.release() } catch (_: Exception) { }; player = null; try { vibrator?.cancel() } catch (_: Exception) { }; super.onDestroy() }
@@ -509,7 +509,7 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
         }
         val alertIntent = Intent(context, MedicationRingingActivity::class.java).apply { putExtra("reminder_id", item.id); flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
         val open = PendingIntent.getActivity(context, item.id.hashCode(), alertIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) android.app.Notification.Builder(context, channelId) else { @Suppress("DEPRECATION"); android.app.Notification.Builder(context) }
+        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) android.app.Notification.Builder(context, channelId) else { android.app.Notification.Builder(context) }
         val built = notification.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("زمان یادآوری دارو 💊")
             .setContentText(if (item.dose.isBlank()) item.name else item.name + " • " + item.dose)
