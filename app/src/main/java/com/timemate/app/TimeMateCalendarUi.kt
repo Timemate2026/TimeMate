@@ -88,25 +88,56 @@ object TimeMateCalendarUi {
         root.addView(subtitle, LinearLayout.LayoutParams(-1, -2))
 
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        fun picker(): NumberPicker = NumberPicker(context).apply {
-            setBackground(GradientDrawable().apply {
-                setColor(surface)
-                cornerRadius = dp(context, 15).toFloat()
-                setStroke(dp(context, 1), Color.rgb(218, 194, 151))
-            })
-            descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
-            wrapSelectorWheel = true
-            setOnLongPressUpdateInterval(120)
-            try {
-                val paintField = NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
-                paintField.isAccessible = true
-                (paintField.get(this) as? android.graphics.Paint)?.apply {
-                    color = ink
-                    textSize = dp(context, 23).toFloat()
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                    isAntiAlias = true
-                }
-            } catch (_: Exception) { }
+        fun picker(): NumberPicker = object : NumberPicker(context) {
+            private val luxuryTextSize = dp(context, 23).toFloat()
+            private val luxuryTypeface = Typeface.create("sans-serif", Typeface.BOLD)
+
+            // NumberPicker internally resets its wheel paint and input TextView when
+            // the selected value changes. Reapply the typography immediately before
+            // every draw, after Android has performed that internal reset.
+            private fun applyLuxuryTypography() {
+                try {
+                    val sizeField = NumberPicker::class.java.getDeclaredField("mTextSize").apply { isAccessible = true }
+                    sizeField.setFloat(this, luxuryTextSize)
+                } catch (_: Exception) { }
+                try {
+                    val paintField = NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint").apply { isAccessible = true }
+                    (paintField.get(this) as? android.graphics.Paint)?.apply {
+                        color = ink
+                        textSize = luxuryTextSize
+                        typeface = luxuryTypeface
+                        isAntiAlias = true
+                    }
+                } catch (_: Exception) { }
+                try {
+                    val inputField = NumberPicker::class.java.getDeclaredField("mInputText").apply { isAccessible = true }
+                    (inputField.get(this) as? TextView)?.apply {
+                        setTextColor(ink)
+                        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, luxuryTextSize)
+                        typeface = luxuryTypeface
+                        background = null
+                    }
+                } catch (_: Exception) { }
+            }
+
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                applyLuxuryTypography()
+                super.onDraw(canvas)
+                // Keep the edit/input view styled too, even on Android versions that
+                // draw it separately from the selector wheel.
+                applyLuxuryTypography()
+            }
+
+            init {
+                setBackground(GradientDrawable().apply {
+                    setColor(surface)
+                    cornerRadius = dp(context, 15).toFloat()
+                    setStroke(dp(context, 1), Color.rgb(218, 194, 151))
+                })
+                descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
+                wrapSelectorWheel = true
+                setOnLongPressUpdateInterval(120)
+            }
         }
         fun enforcePickerTypography(p: NumberPicker) {
             // Android may recreate/reset the internal input text after every value change.
