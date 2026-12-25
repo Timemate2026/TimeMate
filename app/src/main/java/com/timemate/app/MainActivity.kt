@@ -318,7 +318,7 @@ class MainActivity : Activity() {
         activeBadge.addView(label("⏰", 23f, gold, true, Gravity.CENTER))
         activeBadge.addView(label("$activeCount", 19f, Color.WHITE, true, Gravity.CENTER))
         activeBadge.addView(label("فعال", 9f, Color.rgb(220, 207, 183), true, Gravity.CENTER))
-        titleRow.addView(activeBadge, LinearLayout.LayoutParams(dp(66), dp(76)))
+        titleRow.addView(activeBadge, LinearLayout.LayoutParams(dp(66), dp(90)))
         root.addView(titleRow, matchWrap())
         addGap(root, 20)
 
