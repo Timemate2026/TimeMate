@@ -387,14 +387,17 @@ class MedicationReminderActivity : Activity() {
         val countInput = field("تعداد کل نوبت‌ها", (existing?.endCount?.takeIf { it > 0 } ?: 10).toString(), true)
         box.addView(countInput, match()); gap(box, 8)
         lateinit var dateButton: TextView
-        dateButton = action("انتخاب تاریخ پایان", Color.rgb(43, 43, 47), gold) {
-            DatePickerDialog(this, { _, y, m, d ->
-                selectedEndDate.set(y, m, d, 23, 59, 0)
+        dateButton = action(if (TimeMateCalendarUi.isEnglish(this)) "Choose end date" else "انتخاب تاریخ پایان", Color.rgb(43, 43, 47), gold) {
+            TimeMateCalendarUi.show(this, selectedEndDate.timeInMillis) { chosen ->
+                selectedEndDate.timeInMillis = chosen
+                selectedEndDate.set(Calendar.HOUR_OF_DAY, 23)
+                selectedEndDate.set(Calendar.MINUTE, 59)
+                selectedEndDate.set(Calendar.SECOND, 0)
                 endAt = selectedEndDate.timeInMillis
-                dateButton.text = SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(Date(endAt))
-            }, selectedEndDate.get(Calendar.YEAR), selectedEndDate.get(Calendar.MONTH), selectedEndDate.get(Calendar.DAY_OF_MONTH)).show()
+                dateButton.text = TimeMateCalendarUi.formatDate(this, endAt)
+            }
         }
-        dateButton.text = SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(Date(endAt))
+        dateButton.text = TimeMateCalendarUi.formatDate(this, endAt)
         box.addView(dateButton, LinearLayout.LayoutParams(-1, dp(42)))
         gap(box, 10)
         box.addView(text("زمان‌بندی فقط یادآور است و جایگزین دستور پزشک یا داروساز نیست.", 10f, muted, false, Gravity.START))
