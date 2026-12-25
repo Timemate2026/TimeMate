@@ -168,14 +168,14 @@ class MainActivity : Activity() {
 
         // Unified luxury clock and calendar card
         val clockCard = column().apply {
-            setPadding(dp(20), dp(20), dp(20), dp(18))
+            setPadding(dp(16), dp(12), dp(16), dp(11))
             setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 24))
         }
         clockCard.addView(label("زمانِ تو", 13f, gold, true, Gravity.CENTER))
-        clockView = label("--:--", 54f, Color.WHITE, true, Gravity.CENTER)
+        clockView = label("--:--", 46f, Color.WHITE, true, Gravity.CENTER)
         clockCard.addView(clockView)
-        clockCard.addView(label("هر لحظه، فرصتی تازه است", 12f, Color.rgb(205, 198, 185), false, Gravity.CENTER))
-        addGap(clockCard, 10)
+        clockCard.addView(label("هر لحظه، فرصتی تازه است", 11f, Color.rgb(205, 198, 185), false, Gravity.CENTER))
+        addGap(clockCard, 6)
         val goldDivider = View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Color.TRANSPARENT, Color.rgb(218, 181, 108), Color.rgb(255, 230, 177), Color.rgb(218, 181, 108), Color.TRANSPARENT))
@@ -183,14 +183,14 @@ class MainActivity : Activity() {
         clockCard.addView(goldDivider, LinearLayout.LayoutParams(-1, dp(2)).apply {
             leftMargin = dp(12); rightMargin = dp(12)
         })
-        addGap(clockCard, 9)
+        addGap(clockCard, 5)
         val datePanel = column().apply {
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(2), dp(8), dp(2))
             cameraDistance = dp(1800).toFloat()
         }
         datePanel.addView(label(if (isEnglishHome) "DATE" else "تاریخ", 11f, gold, true, Gravity.CENTER))
-        dateView = label(homeDateText(), 18f, Color.WHITE, true, Gravity.CENTER)
+        dateView = label(homeDateText(), 16f, Color.WHITE, true, Gravity.CENTER)
         datePanel.addView(dateView)
         datePanel.addView(label(if (isEnglishHome) "Swipe to switch calendar" else "برای تغییر تقویم، به چپ یا راست بکش", 10f, muted, false, Gravity.CENTER))
         var datePanelAnimating = false
@@ -225,7 +225,7 @@ class MainActivity : Activity() {
         datePanel.setOnTouchListener { _, event -> swipeDetector.onTouchEvent(event); true }
         clockCard.addView(datePanel, matchWrap())
         root.addView(clockCard, matchWrap())
-        addGap(root, 18)
+        addGap(root, 12)
 
         // Yoozi welcome panel temporarily removed; reserved for a future redesign.
 
@@ -587,6 +587,7 @@ class MainActivity : Activity() {
                     alarmItems[index] = item.copy(enabled = !item.enabled)
                     saveAlarmItems()
                     syncAlarmSchedules()
+                    updateHomeBadges()
                     showAlarmScreen()
                 }
                 card.addView(toggle, LinearLayout.LayoutParams(dp(72), dp(42)))
@@ -833,6 +834,7 @@ class MainActivity : Activity() {
             alarmItems.sortWith(compareBy<AlarmItem> { it.hour }.thenBy { it.minute })
             saveAlarmItems()
             syncAlarmSchedules()
+            updateHomeBadges()
             showAlarmScreen()
         }
         root.addView(save, LinearLayout.LayoutParams(-1, dp(56)))
@@ -849,6 +851,7 @@ class MainActivity : Activity() {
                     if (editIndex != null && editIndex in alarmItems.indices) alarmItems.removeAt(editIndex)
                     saveAlarmItems()
                     syncAlarmSchedules()
+                    updateHomeBadges()
                     showAlarmScreen()
                 }
             }, LinearLayout.LayoutParams(-1, dp(48)))
