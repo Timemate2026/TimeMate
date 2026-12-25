@@ -268,16 +268,30 @@ class MainActivity : Activity() {
         stopwatchTile.setOnClickListener { showStopwatch() }
         rowTwo.addView(stopwatchTile, LinearLayout.LayoutParams(0, dp(112), 1f))
         rowTwo.addView(spaceWidth(10))
+        val medicationTile = featureTile("💊", "یادآور دارو", "زمان‌بندی داروها")
+        medicationTile.isClickable = true
+        medicationTile.isFocusable = true
+        medicationTile.setOnClickListener { startActivity(Intent(this, MedicationReminderActivity::class.java)) }
+        val medicationTileFrame = FrameLayout(this)
+        medicationTileFrame.addView(medicationTile, FrameLayout.LayoutParams(-1, -1))
+        medicationHomeBadge = createHomeBadge()
+        medicationTileFrame.addView(medicationHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
+            topMargin = dp(5); marginEnd = dp(6)
+        })
+        rowTwo.addView(medicationTileFrame, LinearLayout.LayoutParams(0, dp(112), 1f))
+        root.addView(rowTwo)
+        addGap(root, 10)
+
+        val rowThree = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val assistant = featureTile("🎙", "دستیار صوتی یوزی", "به‌زودی با فرمان صوتی")
+        rowThree.addView(assistant, LinearLayout.LayoutParams(0, dp(112), 1f))
+        rowThree.addView(spaceWidth(10))
         val worldClockTile = featureTile("🌍", "ساعت جهانی", "زمان شهرها")
         worldClockTile.isClickable = true
         worldClockTile.isFocusable = true
         worldClockTile.setOnClickListener { startActivity(Intent(this, WorldClockActivity::class.java)) }
-        rowTwo.addView(worldClockTile, LinearLayout.LayoutParams(0, dp(112), 1f))
-        root.addView(rowTwo)
-        addGap(root, 10)
-
-        val assistant = featureTile("🎙", "دستیار صوتی یوزی", "به‌زودی با فرمان صوتی", true)
-        root.addView(assistant, LinearLayout.LayoutParams(-1, dp(94)))
+        rowThree.addView(worldClockTile, LinearLayout.LayoutParams(0, dp(112), 1f))
+        root.addView(rowThree)
         addGap(root, 22)
 
         root.addView(label("طراحی اولیه • نسخه در حال توسعه", 11f, muted, false, Gravity.CENTER))
@@ -536,19 +550,6 @@ class MainActivity : Activity() {
         activeBadge.addView(label("$activeCount", 19f, Color.WHITE, true, Gravity.CENTER))
         activeBadge.addView(label("فعال", 9f, Color.rgb(220, 207, 183), true, Gravity.CENTER))
         titleRow.addView(activeBadge, LinearLayout.LayoutParams(dp(66), dp(90)))
-        val medicationCount = MedicationReminderStore.all(this).size
-        if (medicationCount > 0) {
-            titleRow.addView(spaceWidth(7))
-            val medicationBadge = column().apply {
-                gravity = Gravity.CENTER
-                setPadding(dp(7), dp(6), dp(7), dp(6))
-                setBackground(roundedGradient(intArrayOf(Color.rgb(25, 54, 57), Color.rgb(20, 38, 43)), 15))
-            }
-            medicationBadge.addView(label("💊", 23f, Color.rgb(116, 218, 205), true, Gravity.CENTER))
-            medicationBadge.addView(label("$medicationCount", 19f, Color.WHITE, true, Gravity.CENTER))
-            medicationBadge.addView(label("دارویی", 9f, Color.rgb(174, 226, 218), true, Gravity.CENTER))
-            titleRow.addView(medicationBadge, LinearLayout.LayoutParams(dp(66), dp(90)))
-        }
         root.addView(titleRow, matchWrap())
         addGap(root, 20)
 
@@ -601,12 +602,6 @@ class MainActivity : Activity() {
         val addButton = actionButton("＋   افزودن آلارم", gold, Color.BLACK) { showAlarmEditor(null) }
         addButton.textSize = 17f
         root.addView(addButton, LinearLayout.LayoutParams(-1, dp(58)))
-        addGap(root, 12)
-        val medicationButton = actionButton("💊   یادآور دارو", surface, gold) {
-            startActivity(android.content.Intent(this, MedicationReminderActivity::class.java))
-        }
-        medicationButton.textSize = 16f
-        root.addView(medicationButton, LinearLayout.LayoutParams(-1, dp(56)))
         addGap(root, 12)
         root.addView(label("آلارم‌ها در زمان تعیین‌شده اجرا می‌شوند؛ برای عملکرد دقیق، دسترسی هشدارها را فعال کن.", 11f, muted, false, Gravity.CENTER))
         setContentView(root)
@@ -862,6 +857,7 @@ class MainActivity : Activity() {
 
     private var alarmHomeBadge: TextView? = null
     private var reminderHomeBadge: TextView? = null
+    private var medicationHomeBadge: TextView? = null
 
     private fun createHomeBadge(): TextView = TextView(this).apply {
         gravity = Gravity.CENTER
@@ -878,12 +874,12 @@ class MainActivity : Activity() {
     }
 
     private fun updateHomeBadges() {
-        if (alarmHomeBadge == null && reminderHomeBadge == null) return
+        if (alarmHomeBadge == null && reminderHomeBadge == null && medicationHomeBadge == null) return
         loadAlarmItems()
         val activeAlarms = alarmItems.count { it.enabled }
         val activeGeneral = ReminderStore.all(this).count { it.enabled }
         val activeMedication = MedicationReminderStore.all(this).count { it.enabled }
-        val activeReminders = activeGeneral + activeMedication
+        val activeReminders = activeGeneral
         alarmHomeBadge?.apply {
             text = activeAlarms.toString()
             visibility = if (activeAlarms > 0) View.VISIBLE else View.GONE
@@ -893,6 +889,11 @@ class MainActivity : Activity() {
             text = activeReminders.toString()
             visibility = if (activeReminders > 0) View.VISIBLE else View.GONE
             contentDescription = "$activeReminders یادآور فعال"
+        }
+        medicationHomeBadge?.apply {
+            text = activeMedication.toString()
+            visibility = if (activeMedication > 0) View.VISIBLE else View.GONE
+            contentDescription = "$activeMedication یادآور دارویی فعال"
         }
     }
 
