@@ -107,17 +107,37 @@ object TimeMateCalendarUi {
                     isAntiAlias = true
                 }
             } catch (_: Exception) { }
-            post {
-                val inputId = context.resources.getIdentifier("numberpicker_input", "id", "android")
-                val input = if (inputId != 0) findViewById<android.widget.EditText>(inputId) else null
-                input?.apply {
-                    setTextColor(ink)
-                    textSize = 23f
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                    setSelectAllOnFocus(false)
-                    background = null
+        }
+        fun enforcePickerTypography(p: NumberPicker) {
+            // Android may recreate/reset the internal input text after every value change.
+            // Re-apply the same bold, high-contrast style to every text child and the wheel paint.
+            p.post {
+                fun styleChildren(view: View) {
+                    if (view is TextView) {
+                        view.setTextColor(ink)
+                        view.textSize = 23f
+                        view.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        if (view is android.widget.EditText) {
+                            view.setSelectAllOnFocus(false)
+                            view.background = null
+                        }
+                    }
+                    if (view is android.view.ViewGroup) {
+                        for (i in 0 until view.childCount) styleChildren(view.getChildAt(i))
+                    }
                 }
-                invalidate()
+                styleChildren(p)
+                try {
+                    val paintField = NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
+                    paintField.isAccessible = true
+                    (paintField.get(p) as? android.graphics.Paint)?.apply {
+                        color = ink
+                        textSize = dp(context, 23).toFloat()
+                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        isAntiAlias = true
+                    }
+                } catch (_: Exception) { }
+                p.invalidate()
             }
         }
         val dayPicker = picker()
@@ -146,6 +166,7 @@ object TimeMateCalendarUi {
             dayPicker.maxValue = maxDay
             dayPicker.displayedValues = (1..maxDay).map { digits(it.toString(), english) }.toTypedArray()
             dayPicker.value = old
+            enforcePickerTypography(dayPicker)
         }
         refreshDays()
         dayPicker.value = selected.get(Calendar.DAY_OF_MONTH)
@@ -155,8 +176,13 @@ object TimeMateCalendarUi {
                 if (index != ordered.lastIndex) marginEnd = dp(context, 6)
             })
         }
-        yearPicker.setOnValueChangedListener { _, _, _ -> refreshDays() }
-        monthPicker.setOnValueChangedListener { _, _, _ -> refreshDays() }
+        listOf(dayPicker, monthPicker, yearPicker).forEach { p ->
+            p.setOnValueChangedListener { _, _, _ ->
+                if (p === yearPicker || p === monthPicker) refreshDays()
+                enforcePickerTypography(p)
+            }
+            enforcePickerTypography(p)
+        }
         root.addView(row, LinearLayout.LayoutParams(-1, -2))
         val preview = TextView(context).apply {
             text = formatDate(context, initialMillis)
