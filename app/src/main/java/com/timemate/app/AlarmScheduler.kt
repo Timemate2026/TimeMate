@@ -368,12 +368,25 @@ class AlarmRingingActivity : Activity() {
         if (current.soundName == "بی‌صدا") return
         try {
             val selectedUri = current.soundUri.takeIf { it.isNotBlank() }?.let { android.net.Uri.parse(it) }
-            val uri = selectedUri ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            if (uri == null) return
+            val builtInId = if (selectedUri == null && current.soundName != "پیش‌فرض") {
+                resources.getIdentifier(current.soundName, "raw", packageName)
+            } else 0
+            val defaultUri = if (selectedUri == null && builtInId == 0) {
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            } else null
+            if (selectedUri == null && builtInId == 0 && defaultUri == null) return
             player = MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                setDataSource(this@AlarmRingingActivity, uri)
+                when {
+                    selectedUri != null -> setDataSource(this@AlarmRingingActivity, selectedUri)
+                    builtInId != 0 -> {
+                        val descriptor = resources.openRawResourceFd(builtInId)
+                        try { setDataSource(descriptor.fileDescriptor, descriptor.startOffset, descriptor.length) }
+                        finally { descriptor.close() }
+                    }
+                    else -> setDataSource(this@AlarmRingingActivity, defaultUri!!)
+                }
                 isLooping = true
                 val initial = if (current.gradual) 0f else current.volume.coerceIn(0, 100) / 100f
                 setVolume(initial, initial)
