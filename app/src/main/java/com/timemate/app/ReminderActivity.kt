@@ -205,8 +205,7 @@ class GeneralReminderRingingActivity : Activity() {
     }
     private fun dp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
     override fun onDestroy() {
-        try { player?.stop() } catch (_: Exception) { }; try { player?.release() } catch (_: Exception) { }
-        beepTask?.let { beepHandler.removeCallbacks(it) }; try { toneGenerator?.release() } catch (_: Exception) { }; toneGenerator = null; try { vibrator?.cancel() } catch (_: Exception) { }; super.onDestroy()
+                beepTask?.let { beepHandler.removeCallbacks(it) }; try { toneGenerator?.release() } catch (_: Exception) { }; toneGenerator = null; try { vibrator?.cancel() } catch (_: Exception) { }; super.onDestroy()
     }
 }
 
