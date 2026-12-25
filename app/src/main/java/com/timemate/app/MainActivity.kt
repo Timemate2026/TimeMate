@@ -622,21 +622,29 @@ class MainActivity : Activity() {
                 val repeatText = if (item.repeatDays.isEmpty()) "یک‌بار" else "تکرار: " + item.repeatDays.sorted().joinToString("، ") { dayName(it) }
                 details.addView(label(repeatText, 10f, gold, false, Gravity.START))
                 card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
-                val toggle = actionButton(if (item.enabled) "روشن" else "خاموش", if (item.enabled) Color.rgb(65, 53, 32) else Color.rgb(45, 45, 48), if (item.enabled) gold else muted) {
-                    if (alarmSelectionMode) {
-                        if (!selectedAlarmIndices.add(index)) selectedAlarmIndices.remove(index)
-                        showAlarmScreen()
-                    } else {
-                        alarmItems[index] = item.copy(enabled = !item.enabled)
-                        saveAlarmItems(); syncAlarmSchedules(); updateHomeBadges(); showAlarmScreen()
-                    }
+                // Keep the enable/disable control visible and independent from multi-select.
+                val toggle = actionButton(
+                    if (item.enabled) "روشن" else "خاموش",
+                    if (item.enabled) Color.rgb(65, 53, 32) else Color.rgb(45, 45, 48),
+                    if (item.enabled) gold else muted
+                ) {
+                    alarmItems[index] = item.copy(enabled = !item.enabled)
+                    saveAlarmItems()
+                    syncAlarmSchedules()
+                    updateHomeBadges()
+                    showAlarmScreen()
                 }
-                if (alarmSelectionMode) {
-                    toggle.text = if (isSelected) "انتخاب" else "گزینش"
-                    toggle.setOnClickListener {
-                        if (!selectedAlarmIndices.add(index)) selectedAlarmIndices.remove(index)
-                        showAlarmScreen()
-                    }
+                toggle.visibility = View.VISIBLE
+                toggle.isEnabled = true
+                toggle.minWidth = dp(78)
+                toggle.minimumWidth = dp(78)
+                toggle.textSize = 13f
+                toggle.setPadding(dp(8), dp(4), dp(8), dp(4))
+                toggle.setOnLongClickListener {
+                    alarmSelectionMode = true
+                    if (!selectedAlarmIndices.add(index)) selectedAlarmIndices.remove(index)
+                    showAlarmScreen()
+                    true
                 }
                 card.isClickable = true
                 card.setOnLongClickListener {
