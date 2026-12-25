@@ -9,6 +9,13 @@
         android:label="TimeMate"
         android:theme="@style/AppTheme"
         android:supportsRtl="true">
+        <activity android:name=".ReminderActivity" android:exported="false" />
+        <activity android:name=".GeneralReminderRingingActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTop" />
+        <receiver android:name=".GeneralReminderReceiver" android:enabled="true" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <activity android:name=".MedicationReminderActivity" android:exported="false" />
         <activity android:name=".MedicationRingingActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTop" />
         <activity
