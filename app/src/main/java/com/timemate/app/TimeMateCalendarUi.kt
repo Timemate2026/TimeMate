@@ -97,10 +97,11 @@ object TimeMateCalendarUi {
             // NumberPicker recreates/reconfigures its internal EditText when values or
             // displayedValues change. Reapply styling at the final drawing/layout stage.
             private fun applyLuxuryTypography() {
+                val picker = this
                 try {
                     NumberPicker::class.java.getDeclaredField("mTextSize").apply {
                         isAccessible = true
-                        setFloat(this@object, luxuryTextSizePx)
+                        setFloat(picker, luxuryTextSizePx)
                     }
                 } catch (_: Exception) { }
                 try {
