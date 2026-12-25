@@ -198,20 +198,7 @@ class MainActivity : Activity() {
         root.addView(dateCard, matchWrap())
         addGap(root, 18)
 
-        // Yuzzi welcome panel
-        val yuzzi = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            setBackground(rounded(surface, 20))
-        }
-        val yuzziText = column()
-        yuzziText.addView(label("یوزی اینجاست! 💚", 17f, Color.WHITE, true, Gravity.START))
-        yuzziText.addView(label("برای مدیریت روزت روی من حساب کن.", 12f, muted, false, Gravity.START))
-        yuzzi.addView(yuzziText, LinearLayout.LayoutParams(0, -2, 1f))
-        yuzzi.addView(label("🐆", 46f, Color.WHITE, true, Gravity.CENTER))
-        root.addView(yuzzi, matchWrap())
-        addGap(root, 24)
+        // Yoozi welcome panel temporarily removed; reserved for a future redesign.
 
         root.addView(label("دسترسی سریع", 18f, Color.WHITE, true, Gravity.START))
         root.addView(label("ابزارهایی برای نظم دادن به زمانت", 12f, muted, false, Gravity.START))
