@@ -16,6 +16,8 @@ internal object LuxuryConfirmDialog {
         message: String,
         positiveText: String,
         accentColor: Int = Color.rgb(224, 190, 122),
+        symbol: String = "✦",
+        cancelText: String = "انصراف",
         onConfirm: () -> Unit
     ) {
         val density = context.resources.displayMetrics.density
@@ -33,7 +35,7 @@ internal object LuxuryConfirmDialog {
             }
         }
         val emblem = TextView(context).apply {
-            text = "✦"
+            text = symbol
             textSize = 25f
             gravity = Gravity.CENTER
             setTextColor(accentColor)
@@ -52,7 +54,7 @@ internal object LuxuryConfirmDialog {
         }, LinearLayout.LayoutParams(-1, -2))
         val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         val cancel = TextView(context).apply {
-            text = "انصراف"; textSize = 14f; gravity = Gravity.CENTER
+            text = cancelText; textSize = 14f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(216, 216, 220)); background = panel(Color.rgb(48, 49, 53), 14, Color.rgb(72, 73, 78))
             setPadding(dp(12), dp(13), dp(12), dp(13))
         }
