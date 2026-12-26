@@ -1326,6 +1326,7 @@ class MainActivity : Activity() {
         val preview = label("", 34f, if (isLightTheme) TimeMateTheme.ink(this@MainActivity) else goldLight, true, Gravity.CENTER).apply {
             setPadding(dp(12), dp(18), dp(12), dp(18))
             setBackground(if (isLightTheme) roundedGradient(intArrayOf(Color.rgb(255, 255, 252), Color.rgb(245, 242, 234)), 22) else roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 22))
+            TimeMateTheme.applyRaised(this, this@MainActivity, 22, if (isLightTheme) TimeMateTheme.surface(this@MainActivity) else Color.rgb(29, 28, 27))
         }
 
         val pickersRow = LinearLayout(this).apply {
