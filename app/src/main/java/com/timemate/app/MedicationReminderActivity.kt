@@ -190,10 +190,8 @@ class MedicationReminderActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(20), dp(20), dp(20), dp(28))
         }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(text("TIMEMATE", 13f, muted, true, Gravity.END))
-        root.addView(header)
-        gap(root, 25)
+        // Keep this screen focused on its content; the app wordmark is shown on the home screen.
+        gap(root, 8)
         root.addView(text("یادآور دارو", 27f, primaryText, true, Gravity.START))
         root.addView(text("نام دارو و فاصله مصرف را ثبت کن؛ زمان‌های بعدی خودکار تنظیم می‌شوند.", 12f, muted, false, Gravity.START))
         gap(root, 18)
