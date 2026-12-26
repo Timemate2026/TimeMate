@@ -570,7 +570,7 @@ class MedicationReminderActivity : Activity() {
         }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(TimeMateTheme.fill(this@ReminderActivity, color)); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), TimeMateTheme.stroke(this@ReminderActivity))
+        setColor(TimeMateTheme.fill(this@MedicationReminderActivity, color)); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), TimeMateTheme.stroke(this@MedicationReminderActivity))
     }
     private fun gap(parent: LinearLayout, height: Int) { parent.addView(View(this), LinearLayout.LayoutParams(1, dp(height))) }
     private fun space(width: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(width), 1) }
