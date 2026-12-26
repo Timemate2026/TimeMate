@@ -50,10 +50,10 @@ class MainActivity : Activity() {
     private var alarmScreenOpen = false
     private var alarmEditorOpen = false
     private var fullScreenPromptShown = false
-    private val gold = Color.rgb(218, 181, 108)
-    private val pageBackground = Color.rgb(12, 13, 16)
-    private val surface = Color.rgb(25, 26, 30)
-    private val muted = Color.rgb(157, 158, 164)
+    private val gold get() = TimeMateTheme.accent(this)
+    private val pageBackground get() = TimeMateTheme.background(this)
+    private val surface get() = TimeMateTheme.surface(this)
+    private val muted get() = TimeMateTheme.muted(this)
     private val clockHandler = Handler(Looper.getMainLooper())
     private lateinit var clockView: TextView
     private lateinit var dateView: TextView
@@ -119,6 +119,7 @@ class MainActivity : Activity() {
         isEnglishHome = TimeMateCalendarUi.isEnglish(this)
         window.statusBarColor = pageBackground
         window.navigationBarColor = pageBackground
+        if (Build.VERSION.SDK_INT >= 26) window.decorView.systemUiVisibility = if (TimeMateTheme.isLight(this)) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
 
         val scroll = ScrollView(this).apply {
@@ -159,6 +160,13 @@ class MainActivity : Activity() {
         }
         header.addView(spaceWidth(8))
         header.addView(languageToggleView, LinearLayout.LayoutParams(dp(48), dp(44)))
+        val themeToggleView = label(if (TimeMateTheme.isLight(this)) "☀" else "☾", 19f, gold, true, Gravity.CENTER).apply {
+            setBackground(rounded(surface, 14)); isClickable = true; isFocusable = true
+            contentDescription = "تغییر تم روشن و تیره"
+            setOnClickListener { TimeMateTheme.toggle(this@MainActivity); recreate() }
+        }
+        header.addView(spaceWidth(8))
+        header.addView(themeToggleView, LinearLayout.LayoutParams(dp(48), dp(44)))
         root.addView(header)
         addGap(root, 26)
 
@@ -1511,7 +1519,7 @@ class MainActivity : Activity() {
         TextView(this).apply {
             text = value
             textSize = size
-            setTextColor(color)
+            setTextColor(TimeMateTheme.fg(this@MainActivity, color))
             gravity = gravityValue
             if (bold) setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(2), dp(4), dp(2), dp(4))
@@ -1533,16 +1541,16 @@ class MainActivity : Activity() {
         }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
+        setColor(TimeMateTheme.fill(this@MainActivity, color))
         cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), Color.rgb(48, 47, 45))
+        setStroke(dp(1), TimeMateTheme.stroke(this@MainActivity))
     }
 
     private fun roundedGradient(colors: IntArray, radius: Int) = GradientDrawable(
-        GradientDrawable.Orientation.TL_BR, colors
+        GradientDrawable.Orientation.TL_BR, colors.map { TimeMateTheme.fill(this@MainActivity, it) }.toIntArray()
     ).apply {
         cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), Color.rgb(91, 75, 49))
+        setStroke(dp(1), TimeMateTheme.stroke(this@MainActivity))
     }
 
     private fun addGap(parent: LinearLayout, height: Int) {

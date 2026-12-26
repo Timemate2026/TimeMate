@@ -56,19 +56,20 @@ object TimeMateCalendarUi {
         var year = selected.get(Calendar.YEAR)
         var month = selected.get(Calendar.MONTH)
         var day = selected.get(Calendar.DAY_OF_MONTH)
-        val bg = Color.rgb(19, 25, 34)
-        val panel = Color.rgb(239, 246, 249)
-        val ink = Color.rgb(27, 43, 58)
-        val teal = Color.rgb(24, 126, 133)
-        val blue = Color.rgb(80, 119, 164)
-        val gold = Color.rgb(225, 190, 126)
+        val light = TimeMateTheme.isLight(context)
+        val bg = if (light) Color.rgb(249, 247, 241) else Color.rgb(19, 25, 34)
+        val panel = if (light) Color.rgb(255, 254, 250) else Color.rgb(239, 246, 249)
+        val ink = if (light) Color.rgb(28, 28, 26) else Color.rgb(27, 43, 58)
+        val teal = if (light) Color.rgb(224, 112, 36) else Color.rgb(24, 126, 133)
+        val blue = if (light) Color.rgb(184, 104, 55) else Color.rgb(80, 119, 164)
+        val gold = if (light) Color.rgb(224, 112, 36) else Color.rgb(225, 190, 126)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = if (english) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
             setPadding(dp(context, 18), dp(context, 18), dp(context, 18), dp(context, 14))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(bg, Color.rgb(29, 42, 55))).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(bg, if (light) Color.rgb(255, 254, 250) else Color.rgb(29, 42, 55))).apply {
                 cornerRadius = dp(context, 24).toFloat()
-                setStroke(dp(context, 1), Color.rgb(83, 112, 132))
+                setStroke(dp(context, 1), if (light) Color.rgb(205, 201, 191) else Color.rgb(83, 112, 132))
             }
         }
         fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
@@ -82,7 +83,7 @@ object TimeMateCalendarUi {
         val dayValue = label("", 27f, ink, true)
         val monthValue = label("", 21f, ink, true)
         val yearValue = label("", 25f, ink, true)
-        val preview = label("", 18f, Color.WHITE, true).apply { setPadding(0, dp(context, 14), 0, dp(context, 10)) }
+        val preview = label("", 18f, if (light) ink else Color.WHITE, true).apply { setPadding(0, dp(context, 14), 0, dp(context, 10)) }
 
         fun maxDay(): Int {
             val temp = calendar(english).apply { clear(); set(Calendar.YEAR, year); set(Calendar.MONTH, month); set(Calendar.DAY_OF_MONTH, 1) }
@@ -105,7 +106,7 @@ object TimeMateCalendarUi {
                 background = GradientDrawable().apply { setColor(panel); cornerRadius = dp(context, 17).toFloat(); setStroke(dp(context, 2), accent) } }
             col.addView(label(title, 12f, accent, true), LinearLayout.LayoutParams(-1, dp(context, 28)))
             fun arrow(symbol: String, delta: Int): TextView = label(symbol, 25f, accent, true).apply {
-                background = GradientDrawable().apply { setColor(Color.rgb(220, 232, 238)); cornerRadius = dp(context, 10).toFloat() }
+                background = GradientDrawable().apply { setColor(if (light) Color.rgb(245, 239, 226) else Color.rgb(220, 232, 238)); cornerRadius = dp(context, 10).toFloat() }
                 isClickable = true; isFocusable = true
                 setOnClickListener { change(delta); update() }
             }
@@ -142,7 +143,7 @@ object TimeMateCalendarUi {
                     onSelected(result.timeInMillis); dialog.dismiss()
                 }
             }
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply { setTextColor(Color.rgb(132, 205, 199)); textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply { setTextColor(if (light) Color.rgb(90, 90, 86) else Color.rgb(132, 205, 199)); textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
         }
         dialog.show()
     }
