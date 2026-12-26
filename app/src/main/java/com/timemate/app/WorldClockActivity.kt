@@ -273,7 +273,7 @@ class WorldClockActivity : Activity() {
         chosen.addView(label("مکان و ساعت انتخاب‌شده", 13f, gold, true).apply {
             gravity = Gravity.RIGHT
         })
-        selectedName = label(name(selectedZone.id), 16f, Color.WHITE, true).apply {
+        selectedName = label(name(selectedZone.id), 16f, ink, true).apply {
             gravity = Gravity.RIGHT
             setPadding(0, dp(8), 0, dp(4))
         }
@@ -282,7 +282,7 @@ class WorldClockActivity : Activity() {
         chosen.addView(selectedTime)
         root.addView(chosen, LinearLayout.LayoutParams(-1, dp(138)).apply { topMargin = dp(14) })
 
-        root.addView(label("جست‌وجوی کشور یا شهر", 15f, Color.WHITE, true).apply {
+        root.addView(label("جست‌وجوی کشور یا شهر", 15f, ink, true).apply {
             gravity = Gravity.RIGHT
             setPadding(0, dp(20), 0, dp(8))
         })
@@ -343,8 +343,8 @@ class WorldClockActivity : Activity() {
                         selectedTime.text = time(zone)
                     }
                 }
-                item.addView(label(flagFor(id), 22f, Color.WHITE), LinearLayout.LayoutParams(dp(38), dp(42)))
-                item.addView(label(name(id), 13f, Color.WHITE, true).apply {
+                item.addView(label(flagFor(id), 22f, ink), LinearLayout.LayoutParams(dp(38), dp(42)))
+                item.addView(label(name(id), 13f, ink, true).apply {
                     gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
                     textAlignment = View.TEXT_ALIGNMENT_VIEW_END
                 }, LinearLayout.LayoutParams(0, dp(42), 1f))
