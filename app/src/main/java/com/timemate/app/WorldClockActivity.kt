@@ -23,6 +23,13 @@ class WorldClockActivity : Activity() {
     private lateinit var selectedName: TextView
     private lateinit var selectedTime: TextView
     private lateinit var results: LinearLayout
+    private val isLightTheme get() = TimeMateTheme.isLight(this)
+    private val bg get() = TimeMateTheme.background(this)
+    private val surface get() = TimeMateTheme.surface(this)
+    private val ink get() = TimeMateTheme.ink(this)
+    private val muted get() = TimeMateTheme.muted(this)
+    private val gold get() = TimeMateTheme.gold(this)
+    private val sage get() = TimeMateTheme.sage(this)
 
     private val zones by lazy {
         TimeZone.getAvailableIDs()
@@ -151,9 +158,9 @@ class WorldClockActivity : Activity() {
         SimpleDateFormat("HH:mm:ss", Locale.getDefault()).apply { timeZone = z }.format(Date())
 
     private fun shape(fill: Int, stroke: Int) = GradientDrawable().apply {
-        setColor(fill)
+        setColor(if (isLightTheme) surface else fill)
         cornerRadius = dp(18).toFloat()
-        setStroke(dp(1), stroke)
+        setStroke(dp(1), if (isLightTheme) TimeMateTheme.border(this@WorldClockActivity) else stroke)
     }
 
     private fun label(s: String, size: Float, color: Int, bold: Boolean = false) =
@@ -222,12 +229,16 @@ class WorldClockActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         selectedZone = TimeZone.getDefault()
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = if (isLightTheme)
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(18), dp(18), dp(24))
-            background = android.graphics.drawable.ColorDrawable(Color.rgb(13, 18, 30))
+            background = android.graphics.drawable.ColorDrawable(bg)
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -239,34 +250,34 @@ class WorldClockActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(label("‹  بازگشت", 15f, Color.rgb(145, 220, 220), true).apply {
+        header.addView(label("‹  بازگشت", 15f, gold, true).apply {
             isClickable = true
             setOnClickListener { finish() }
         }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        header.addView(label("WORLD CLOCK", 13f, Color.rgb(170, 190, 220), true))
+        header.addView(label("WORLD CLOCK", 13f, muted, true))
         root.addView(header)
 
-        root.addView(label("ساعت جهانی", 28f, Color.WHITE, true).apply {
+        root.addView(label("ساعت جهانی", 28f, ink, true).apply {
             gravity = Gravity.RIGHT
             setPadding(0, dp(16), 0, dp(4))
         })
-        root.addView(label("زمان شهرهای دنیا، در یک نگاه", 13f, Color.rgb(160, 180, 200)).apply {
+        root.addView(label("زمان شهرهای دنیا، در یک نگاه", 13f, muted).apply {
             gravity = Gravity.RIGHT
         })
 
         val chosen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = shape(Color.rgb(43, 43, 78), Color.rgb(137, 123, 195))
+            background = shape(surface, TimeMateTheme.border(this@WorldClockActivity)).also { if (isLightTheme) elevation = dp(7).toFloat() }
         }
-        chosen.addView(label("مکان و ساعت انتخاب‌شده", 13f, Color.rgb(203, 190, 245), true).apply {
+        chosen.addView(label("مکان و ساعت انتخاب‌شده", 13f, gold, true).apply {
             gravity = Gravity.RIGHT
         })
         selectedName = label(name(selectedZone.id), 16f, Color.WHITE, true).apply {
             gravity = Gravity.RIGHT
             setPadding(0, dp(8), 0, dp(4))
         }
-        selectedTime = label("--:--:--", 38f, Color.rgb(150, 235, 220), true)
+        selectedTime = label("--:--:--", 38f, sage, true)
         chosen.addView(selectedName)
         chosen.addView(selectedTime)
         root.addView(chosen, LinearLayout.LayoutParams(-1, dp(138)).apply { topMargin = dp(14) })
@@ -279,14 +290,14 @@ class WorldClockActivity : Activity() {
         val search = EditText(this).apply {
             hint = "مثلاً لندن، Tokyo، Germany، نیویورک"
             textSize = 15f
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.rgb(150, 165, 185))
+            setTextColor(ink)
+            setHintTextColor(muted)
             setSingleLine(true)
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = shape(Color.rgb(31, 40, 57), Color.rgb(78, 108, 145))
+            background = shape(TimeMateTheme.field(this@WorldClockActivity), TimeMateTheme.border(this@WorldClockActivity))
         }
         root.addView(search, LinearLayout.LayoutParams(-1, dp(54)))
-        root.addView(label("برای نمایش ساعت، روی مکان موردنظر بزن", 11f, Color.rgb(150, 170, 190)).apply {
+        root.addView(label("برای نمایش ساعت، روی مکان موردنظر بزن", 11f, muted).apply {
             gravity = Gravity.RIGHT
             setPadding(0, dp(8), 0, dp(6))
         })
@@ -322,7 +333,8 @@ class WorldClockActivity : Activity() {
                     gravity = Gravity.CENTER_VERTICAL
                     layoutDirection = View.LAYOUT_DIRECTION_RTL
                     setPadding(dp(10), dp(7), dp(10), dp(7))
-                    background = shape(Color.rgb(29, 40, 58), Color.rgb(55, 80, 110))
+                    background = shape(surface, TimeMateTheme.border(this@WorldClockActivity))
+                    if (isLightTheme) elevation = dp(4).toFloat()
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
@@ -336,14 +348,14 @@ class WorldClockActivity : Activity() {
                     gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
                     textAlignment = View.TEXT_ALIGNMENT_VIEW_END
                 }, LinearLayout.LayoutParams(0, dp(42), 1f))
-                item.addView(label(time(zone), 14f, Color.rgb(140, 225, 210), true),
+                item.addView(label(time(zone), 14f, sage, true),
                     LinearLayout.LayoutParams(dp(88), dp(42)))
                 results.addView(item, LinearLayout.LayoutParams(-1, dp(56)).apply {
                     bottomMargin = dp(7)
                 })
             }
             if (found.isEmpty()) {
-                results.addView(label("موردی پیدا نشد", 13f, Color.rgb(230, 160, 160)))
+                results.addView(label("موردی پیدا نشد", 13f, Color.rgb(190, 105, 95)))
             }
         }
 
