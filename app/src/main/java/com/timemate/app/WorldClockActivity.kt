@@ -237,7 +237,7 @@ class WorldClockActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(18), dp(18), dp(18), dp(24))
+            setPadding(dp(18), dp(34), dp(18), dp(24))
             background = android.graphics.drawable.ColorDrawable(bg)
         }
         val scroll = ScrollView(this).apply {
