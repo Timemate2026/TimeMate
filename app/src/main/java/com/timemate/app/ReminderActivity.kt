@@ -221,6 +221,7 @@ class ReminderActivity : Activity() {
     private val bg get() = TimeMateTheme.background(this)
     private val surface get() = TimeMateTheme.surface(this)
     private val muted get() = TimeMateTheme.muted(this)
+    private val fieldSurface get() = TimeMateTheme.field(this)
     private val primaryText get() = TimeMateTheme.ink(this)
     private fun dp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
     private fun text(v: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
