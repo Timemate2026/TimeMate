@@ -166,7 +166,7 @@ class GeneralReminderRingingActivity : Activity() {
         root.addView(TextView(this).apply { text = "T I M E M A T E"; textSize = 12f; letterSpacing = .22f; gravity = Gravity.CENTER; setTextColor(mint) })
         root.addView(TextView(this).apply { text = "یادآور شما"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(muted); setPadding(0, dp(36), 0, dp(12)) })
         root.addView(TextView(this).apply { text = "◷"; textSize = 48f; gravity = Gravity.CENTER; setTextColor(mint) })
-        root.addView(TextView(this).apply { text = item.title; textSize = 29f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(16), 0, dp(8)) })
+        root.addView(TextView(this).apply { text = item.title; textSize = 29f; gravity = Gravity.CENTER; setTextColor(primaryText); typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(16), 0, dp(8)) })
         if (item.note.isNotBlank()) root.addView(TextView(this).apply { text = item.note; textSize = 16f; gravity = Gravity.CENTER; setTextColor(gold); setPadding(0, 0, 0, dp(20)) })
         root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         root.addView(button("۱۰ دقیقه بعد یادآوری کن", Color.rgb(43, 43, 47), gold) { ReminderStore.snooze(this, id); finishAlert() },
@@ -215,11 +215,13 @@ class GeneralReminderRingingActivity : Activity() {
 }
 
 class ReminderActivity : Activity() {
-    private val gold = Color.rgb(218, 181, 108)
-    private val mint = Color.rgb(119, 225, 201)
-    private val bg = Color.rgb(12, 13, 16)
-    private val surface = Color.rgb(25, 26, 30)
-    private val muted = Color.rgb(157, 158, 164)
+    private val isLightTheme get() = TimeMateTheme.isLight(this)
+    private val gold get() = TimeMateTheme.gold(this)
+    private val mint get() = TimeMateTheme.sage(this)
+    private val bg get() = TimeMateTheme.background(this)
+    private val surface get() = TimeMateTheme.surface(this)
+    private val muted get() = TimeMateTheme.muted(this)
+    private val primaryText get() = TimeMateTheme.ink(this)
     private fun dp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
     private fun text(v: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         text = v; textSize = size; setTextColor(color); gravity = Gravity.CENTER_VERTICAL
@@ -227,7 +229,9 @@ class ReminderActivity : Activity() {
         setPadding(dp(2), dp(4), dp(2), dp(4))
     }
     private fun panel(color: Int, radius: Int = 16) = GradientDrawable().apply {
-        setColor(color); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), Color.rgb(48, 47, 45))
+        setColor(if (isLightTheme && color != gold) surface else color)
+        cornerRadius = dp(radius).toFloat()
+        setStroke(dp(1), if (isLightTheme) TimeMateTheme.border(this@ReminderActivity) else Color.rgb(48, 47, 45))
     }
     private fun button(v: String, color: Int, fg: Int, click: () -> Unit) = text(v, 14f, fg, true).apply {
         gravity = Gravity.CENTER; background = panel(color, 12); isClickable = true; isFocusable = true; setOnClickListener { click() }
