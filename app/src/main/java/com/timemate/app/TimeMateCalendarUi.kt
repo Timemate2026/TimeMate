@@ -83,7 +83,7 @@ object TimeMateCalendarUi {
         val dayValue = label("", 27f, ink, true)
         val monthValue = label("", 21f, ink, true)
         val yearValue = label("", 25f, ink, true)
-        val preview = label("", 18f, Color.WHITE, true).apply { setPadding(0, dp(context, 14), 0, dp(context, 10)) }
+        val preview = label("", 18f, ink, true).apply { setPadding(0, dp(context, 14), 0, dp(context, 10)); TimeMateTheme.applyRaised(this, context, 14, panel) }
 
         fun maxDay(): Int {
             val temp = calendar(english).apply { clear(); set(Calendar.YEAR, year); set(Calendar.MONTH, month); set(Calendar.DAY_OF_MONTH, 1) }
