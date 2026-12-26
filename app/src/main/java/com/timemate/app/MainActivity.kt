@@ -128,6 +128,70 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = systemUiFlags
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
 
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(pageBackground)
+        }
+        val fixedHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setBackgroundColor(pageBackground)
+        }
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        val appIcon = android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.ic_launcher)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            contentDescription = "TimeMate"
+        }
+        brand.addView(appIcon, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val brandText = column().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label("TIMEMATE", 19f, gold, true, Gravity.START))
+            addView(label("همراه هوشمند زمان تو", 11f, muted, false, Gravity.START))
+        }
+        brand.addView(brandText, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(9) })
+        fixedHeader.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+
+        val menuButton = label("☰", 23f, gold, true, Gravity.CENTER).apply {
+            setBackground(rounded(surface, 14))
+            applyHomeRaised(this, 14, surface)
+            contentDescription = "تنظیمات"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val popup = android.widget.PopupMenu(this@MainActivity, this)
+                popup.menu.add(0, 1, 0, if (isEnglishHome) "Language: فارسی" else "زبان برنامه / Language")
+                popup.menu.add(0, 2, 1, if (isLightTheme) "تم تیره" else "تم روشن")
+                popup.setOnMenuItemClickListener { item ->
+                    when (item.itemId) {
+                        1 -> {
+                            isEnglishHome = !isEnglishHome
+                            TimeMateCalendarUi.setEnglish(this@MainActivity, isEnglishHome)
+                            showAlternateCalendar = false
+                            updateHomeDateAndLanguage()
+                            true
+                        }
+                        2 -> {
+                            TimeMateTheme.setLight(this@MainActivity, !isLightTheme)
+                            recreate()
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                popup.show()
+            }
+        }
+        themeToggleView = menuButton
+        languageToggleView = label("FA", 13f, gold, true, Gravity.CENTER)
+        fixedHeader.addView(menuButton, LinearLayout.LayoutParams(dp(46), dp(44)))
+
         val scroll = ScrollView(this).apply {
             setFillViewport(true)
             setBackgroundColor(pageBackground)
@@ -138,56 +202,13 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(12), dp(18), dp(12))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        // Keep the entire home layout below the real status-bar/camera cutout area in both themes.
-        scroll.setOnApplyWindowInsetsListener { _, insets ->
-            root.setPadding(dp(18), dp(12) + insets.systemWindowInsetTop, dp(18), dp(12))
+        // The brand header stays outside the scrolling content and below the status bar.
+        page.setOnApplyWindowInsetsListener { _, insets ->
+            fixedHeader.setPadding(dp(18), dp(8) + insets.systemWindowInsetTop, dp(18), dp(8))
             insets
         }
-
-        // Header
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val brand = column().apply {
-            addView(label("TIMEMATE", 20f, gold, true, Gravity.START))
-            addView(label("همراه هوشمند زمان تو", 12f, muted, false, Gravity.START))
-        }
-        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        val profile = label("✦", 22f, gold, true, Gravity.CENTER).apply {
-            setBackground(rounded(surface, 16))
-            applyHomeRaised(this, 16, surface)
-            contentDescription = "TimeMate"
-        }
-        header.addView(profile, LinearLayout.LayoutParams(dp(44), dp(44)))
-        languageToggleView = label("FA", 13f, gold, true, Gravity.CENTER).apply {
-            setBackground(rounded(surface, 14))
-            applyHomeRaised(this, 14, surface)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                isEnglishHome = !isEnglishHome
-                TimeMateCalendarUi.setEnglish(this@MainActivity, isEnglishHome)
-                showAlternateCalendar = false
-                updateHomeDateAndLanguage()
-            }
-        }
-        header.addView(spaceWidth(8))
-        header.addView(languageToggleView, LinearLayout.LayoutParams(dp(48), dp(44)))
-        header.addView(spaceWidth(7))
-        themeToggleView = label(if (isLightTheme) "☾" else "☼", 20f, gold, true, Gravity.CENTER).apply {
-            setBackground(rounded(surface, 14))
-            applyHomeRaised(this, 14, surface)
-            isClickable = true
-            isFocusable = true
-            contentDescription = "تغییر تم روشن و تیره"
-            setOnClickListener {
-                TimeMateTheme.setLight(this@MainActivity, !isLightTheme)
-                recreate()
-            }
-        }
-        header.addView(themeToggleView, LinearLayout.LayoutParams(dp(44), dp(44)))
-        root.addView(header)
+        page.addView(fixedHeader, LinearLayout.LayoutParams(-1, -2))
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         addGap(root, 10)
 
         // Compact, frameless home clock and calendar
@@ -330,7 +351,7 @@ class MainActivity : Activity() {
         root.addView(label("هر لحظه، فرصتی تازه است", 11f, muted, false, Gravity.CENTER))
         scroll.addView(root)
         homeScreen = scroll
-        setContentView(scroll)
+        setContentView(page)
         // A theme-matched fade sits behind the status icons and blends into the page.
         val statusBarHeight = resources.getIdentifier("status_bar_height", "dimen", "android")
             .let { if (it > 0) resources.getDimensionPixelSize(it) else dp(24) }
