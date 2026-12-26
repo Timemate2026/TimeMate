@@ -194,7 +194,7 @@ class MedicationReminderActivity : Activity() {
         header.addView(text("TIMEMATE", 13f, muted, true, Gravity.END))
         root.addView(header)
         gap(root, 25)
-        root.addView(text("یادآور دارو", 27f, Color.WHITE, true, Gravity.START))
+        root.addView(text("یادآور دارو", 27f, primaryText, true, Gravity.START))
         root.addView(text("نام دارو و فاصله مصرف را ثبت کن؛ زمان‌های بعدی خودکار تنظیم می‌شوند.", 12f, muted, false, Gravity.START))
         gap(root, 18)
 
