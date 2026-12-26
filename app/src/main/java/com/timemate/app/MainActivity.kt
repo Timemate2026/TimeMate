@@ -64,6 +64,7 @@ class MainActivity : Activity() {
     private var isEnglishHome = false
     private var showAlternateCalendar = false
     private lateinit var homeScreen: View
+    private lateinit var homePage: View
     private var stopwatchRunning = false
     private var stopwatchBase = 0L
     private var stopwatchElapsed = 0L
@@ -145,8 +146,17 @@ class MainActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
         val appIcon = android.widget.ImageView(this).apply {
-            setImageResource(R.drawable.ic_launcher)
+            setImageResource(R.mipmap.ic_launcher_round)
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(255, 246, 222), Color.rgb(190, 145, 75))).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(dp(1), gold)
+            }
+            clipToOutline = true
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            elevation = dp(7).toFloat()
+            cameraDistance = dp(1800).toFloat()
             contentDescription = "TimeMate"
         }
         brand.addView(appIcon, LinearLayout.LayoutParams(dp(42), dp(42)))
@@ -351,6 +361,7 @@ class MainActivity : Activity() {
         root.addView(label("هر لحظه، فرصتی تازه است", 11f, muted, false, Gravity.CENTER))
         scroll.addView(root)
         homeScreen = scroll
+        homePage = page
         setContentView(page)
         // A theme-matched fade sits behind the status icons and blends into the page.
         val statusBarHeight = resources.getIdentifier("status_bar_height", "dimen", "android")
@@ -608,7 +619,7 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(label("‹  بازگشت", 15f, gold, true, Gravity.START).apply {
             isClickable = true
-            setOnClickListener { setContentView(homeScreen) }
+            setOnClickListener { returnToHome() }
         }, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(label("TIMEMATE", 14f, muted, true, Gravity.END))
         root.addView(header)
@@ -1616,11 +1627,17 @@ class MainActivity : Activity() {
         addGap(lapList, 6)
     }
 
-    private fun closeStopwatch() {
+    private fun returnToHome() {
+        alarmScreenOpen = false
+        alarmEditorOpen = false
         stopwatchScreenOpen = false
         clockHandler.removeCallbacks(stopwatchTick)
         clockHandler.removeCallbacks(countdownTick)
-        setContentView(homeScreen)
+        if (::homePage.isInitialized) setContentView(homePage)
+    }
+
+    private fun closeStopwatch() {
+        returnToHome()
     }
 
     private fun formatElapsed(ms: Long): String {
@@ -1652,9 +1669,7 @@ class MainActivity : Activity() {
         when {
             alarmEditorOpen -> showAlarmScreen()
             alarmScreenOpen -> {
-                alarmEditorOpen = false
-                alarmScreenOpen = false
-                setContentView(homeScreen)
+                returnToHome()
             }
             stopwatchScreenOpen -> closeStopwatch()
             else -> super.onBackPressed()
