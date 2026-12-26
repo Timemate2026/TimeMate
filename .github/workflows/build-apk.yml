@@ -24,37 +24,8 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Replace built-in alarm music when archive is present
-        run: |
-          if [ -f Alarms-TimeMade.zip ]; then
-            python3 - <<'PY'
-            import pathlib, re, zipfile
-            raw = pathlib.Path("app/src/main/res/raw")
-            raw.mkdir(parents=True, exist_ok=True)
-            for old in raw.glob("*.mp3"):
-                old.unlink()
-            with zipfile.ZipFile("Alarms-TimeMade.zip") as archive:
-                extracted = []
-                for item in archive.infolist():
-                    if item.is_dir() or not item.filename.lower().endswith(".mp3"):
-                        continue
-                    original = pathlib.PurePosixPath(item.filename).name
-                    stem = pathlib.Path(original).stem.lower()
-                    safe = re.sub(r"[^a-z0-9_]", "_", stem)
-                    safe = re.sub(r"_+", "_", safe).strip("_")
-                    if not safe:
-                        continue
-                    target = raw / (safe + ".mp3")
-                    with archive.open(item) as source, target.open("wb") as output:
-                        output.write(source.read())
-                    extracted.append(target.name)
-            if not extracted:
-                raise SystemExit("No MP3 tracks found in Alarms-TimeMade.zip")
-            print("Installed replacement alarm tracks:", ", ".join(sorted(extracted)))
-            PY
-          else
-            echo "Alarms-TimeMade.zip not uploaded yet; keeping currently tracked raw audio."
-          fi
+      - name: Import replacement alarm music
+        run: python3 .github/scripts/import_alarm_audio.py
 
       - name: Build debug APK
         run: gradle assembleDebug
