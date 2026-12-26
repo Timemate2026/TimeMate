@@ -83,30 +83,38 @@ internal object AlarmScheduler {
     }
 
     fun scheduleAll(context: Context, force: Boolean = false, cancelSnoozes: Boolean = false): Boolean {
-        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms()) return false
+        return try {
+            val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms()) return false
 
-        // Rebuild schedules only after an edit; ordinary app resumes must not move an imminent alarm.
-        if (force) {
-            for (i in 0 until 500) {
-                manager.cancel(pending(context, i))
-                if (cancelSnoozes) manager.cancel(pending(context, i, true))
-            }
-        }
-        read(context).forEachIndexed { index, alarm ->
-            if (alarm.enabled) {
-                val existing = if (force) null else pending(
-                    context, index, false, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-                )
-                if (existing == null) {
-                    val at = nextOccurrence(alarm)
-                    manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, index))
+            // Rebuild schedules only after an edit; ordinary app resumes must not move an imminent alarm.
+            if (force) {
+                for (i in 0 until 500) {
+                    manager.cancel(pending(context, i))
+                    if (cancelSnoozes) manager.cancel(pending(context, i, true))
                 }
-            } else {
-                manager.cancel(pending(context, index))
             }
+            read(context).forEachIndexed { index, alarm ->
+                if (alarm.enabled) {
+                    val existing = if (force) null else pending(
+                        context, index, false, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    if (existing == null) {
+                        val at = nextOccurrence(alarm)
+                        manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, index))
+                    }
+                } else {
+                    manager.cancel(pending(context, index))
+                }
+            }
+            true
+        } catch (_: SecurityException) {
+            // Exact-alarm access can be revoked between the permission check and scheduling.
+            false
+        } catch (_: RuntimeException) {
+            // A platform scheduling failure must not crash the app during startup/resume.
+            false
         }
-        return true
     }
 
     fun scheduleSnooze(context: Context, index: Int, minutes: Int) {
