@@ -242,7 +242,7 @@ class ReminderActivity : Activity() {
 
     private fun showList() {
         val scroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false }
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(20), dp(20), dp(20), dp(30)); background = android.graphics.drawable.ColorDrawable(bg) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(20), dp(36), dp(20), dp(30)); background = android.graphics.drawable.ColorDrawable(bg) }
         // Simplified page top: no duplicate app wordmark or back row.
         gap(root, 8)
         root.addView(text("یادآورها", 28f, primaryText, true))
