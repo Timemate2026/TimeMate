@@ -556,9 +556,19 @@ class MainActivity : Activity() {
         window.navigationBarColor = pageBackground
         window.decorView.systemUiVisibility = 0
         val root = column().apply {
-            setPadding(dp(22), dp(22), dp(22), dp(26))
+            setPadding(dp(22), dp(22), dp(22), dp(100))
             setBackgroundColor(pageBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val alarmScroll = ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            setBackgroundColor(pageBackground)
+            addView(root)
+        }
+        val alarmFrame = FrameLayout(this).apply {
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setBackgroundColor(pageBackground)
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(label("‹  بازگشت", 15f, gold, true, Gravity.START).apply {
@@ -637,7 +647,7 @@ class MainActivity : Activity() {
             }
             empty.addView(label("◷", 42f, gold, true, Gravity.CENTER))
             empty.addView(label("هنوز آلارمی نساختی", 16f, primaryText, true, Gravity.CENTER))
-            empty.addView(label("با دکمه زیر اولین بیدارباشت را اضافه کن.", 12f, muted, false, Gravity.CENTER))
+            empty.addView(label("برای ساخت اولین بیدارباش، دکمه + پایین صفحه را بزن.", 12f, muted, false, Gravity.CENTER))
             root.addView(empty, matchWrap())
         } else {
             alarmItems.forEachIndexed { index, item ->
@@ -701,12 +711,31 @@ class MainActivity : Activity() {
             }
         }
 
-        val addButton = actionButton("＋   افزودن آلارم", gold, Color.BLACK) { showAlarmEditor(null) }
-        addButton.textSize = 17f
-        root.addView(addButton, LinearLayout.LayoutParams(-1, dp(58)))
-        addGap(root, 12)
         root.addView(label("آلارم‌ها در زمان تعیین‌شده اجرا می‌شوند؛ برای عملکرد دقیق، دسترسی هشدارها را فعال کن.", 11f, muted, false, Gravity.CENTER))
-        setContentView(root)
+        alarmFrame.addView(alarmScroll, FrameLayout.LayoutParams(-1, -1))
+        val addFab = TextView(this).apply {
+            text = "+"
+            textSize = 34f
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+            setTextColor(if (isLightTheme) Color.rgb(91, 67, 31) else Color.rgb(30, 25, 17))
+            contentDescription = "افزودن آلارم جدید"
+            isClickable = true
+            isFocusable = true
+            elevation = dp(12).toFloat()
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                if (isLightTheme) intArrayOf(Color.rgb(255, 248, 229), Color.rgb(232, 211, 171))
+                else intArrayOf(Color.rgb(246, 213, 151), Color.rgb(190, 143, 69))).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(dp(1), if (isLightTheme) Color.rgb(194, 164, 112) else Color.rgb(255, 231, 184))
+            }
+            setOnClickListener { showAlarmEditor(null) }
+        }
+        alarmFrame.addView(addFab, FrameLayout.LayoutParams(dp(66), dp(66), Gravity.BOTTOM or Gravity.RIGHT).apply {
+            rightMargin = dp(22)
+            bottomMargin = dp(22)
+        })
+        setContentView(alarmFrame)
     }
 
     private fun dayName(day: Int): String = when (day) {
@@ -1211,9 +1240,15 @@ class MainActivity : Activity() {
         clockHandler.removeCallbacks(stopwatchTick)
         clockHandler.removeCallbacks(countdownTick)
         val root = column().apply {
-            setPadding(dp(22), dp(24), dp(22), dp(24))
+            setPadding(dp(22), dp(24), dp(22), dp(30))
             setBackgroundColor(pageBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val stopwatchScroll = ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            setBackgroundColor(pageBackground)
+            addView(root)
         }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val back = label("‹  بازگشت", 16f, gold, true, Gravity.START).apply {
@@ -1294,7 +1329,7 @@ class MainActivity : Activity() {
             addGap(root, 18)
             root.addView(label("پس از رسیدن به صفر، تایمر متوقف نمی‌شود و زمان اضافه را با علامت منفی نشان می‌دهد.", 12f, muted, false, Gravity.CENTER))
         }
-        setContentView(root)
+        setContentView(stopwatchScroll)
         if (stopwatchRunning && !countdownMode) clockHandler.post(stopwatchTick)
         if (countdownRunning && countdownMode) clockHandler.post(countdownTick)
     }
@@ -1319,9 +1354,15 @@ class MainActivity : Activity() {
         val initialSeconds = (currentTotalSeconds % 60L).toInt()
 
         val root = column().apply {
-            setPadding(dp(22), dp(20), dp(22), dp(24))
+            setPadding(dp(22), dp(20), dp(22), dp(30))
             setBackgroundColor(pageBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val durationScroll = ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            setBackgroundColor(pageBackground)
+            addView(root)
         }
 
         val top = LinearLayout(this).apply {
@@ -1411,7 +1452,7 @@ class MainActivity : Activity() {
             }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
         root.addView(buttons)
-        setContentView(root)
+        setContentView(durationScroll)
     }
 
     private fun startCountdown() {
