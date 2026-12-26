@@ -17,6 +17,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.CheckBox
@@ -518,23 +519,15 @@ class MainActivity : Activity() {
     private fun showBuiltInMusicPicker(onSelected: (String) -> Unit) {
         stopMusicPreview()
         val tracks = listOf(
-            "alex_productions_epic" to "Alex Productions · Epic",
             "batchbug_sweet_dreams" to "BatchBug · Sweet Dreams",
-            "christmas_little_stars" to "Christmas · Little Stars",
             "colorful_flowers" to "Colorful Flowers",
             "evening_improvisation_with_ethera" to "Evening Improvisation",
             "feel_good" to "Feel Good",
-            "fluffing_a_duck" to "Fluffing a Duck",
             "future_technology" to "Future Technology",
-            "halloween_kids_night" to "Halloween Kids Night",
             "halloween_night" to "Halloween Night",
             "luke_bergs_tropical_soulmp3" to "Luke Bergs · Tropical Soul",
             "powerful_trap" to "Powerful Trap",
-            "roa_music_summer_madness" to "ROA · Summer Madness",
-            "sakura_girl_sunflower" to "Sakura Girl · Sunflower",
-            "sakura_girl_teddy_bear" to "Sakura Girl · Teddy Bear",
-            "sunset_landscape" to "Sunset Landscape",
-            "welcome_to_christmas" to "Welcome to Christmas"
+            "sakura_girl_teddy_bear" to "Sakura Girl · Teddy Bear"
         )
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
