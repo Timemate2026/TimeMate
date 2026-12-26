@@ -247,20 +247,20 @@ class ReminderActivity : Activity() {
         root.addView(header); gap(root, 22)
         root.addView(text("یادآورها", 28f, primaryText, true))
         root.addView(text("کارهای مهمت را به موقع به خاطر بسپار.", 12f, muted)); gap(root, 16)
-        val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(Color.rgb(28, 54, 55)) }
+        val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(if (isLightTheme) surface else Color.rgb(28, 54, 55)); if (isLightTheme) elevation = dp(4).toFloat() }
         info.addView(text("✦  زمانت را هوشمندانه مدیریت کن", 14f, mint, true))
         info.addView(text("برای یادآوری کارها، قرارها و برنامه‌های روزانه؛ حتی وقتی TimeMate بسته است.", 12f, primaryText))
         root.addView(info); gap(root, 20)
         root.addView(text("یادآورهای ثبت‌شده", 17f, primaryText, true)); gap(root, 10)
         val items = ReminderStore.all(this).sortedBy { if (it.enabled) ReminderStore.nextAt(it) else Long.MAX_VALUE }
         if (items.isEmpty()) {
-            val empty = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(18), dp(28), dp(18), dp(28)); background = panel(surface, 18) }
+            val empty = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(18), dp(28), dp(18), dp(28)); background = panel(surface, 18); if (isLightTheme) elevation = dp(4).toFloat() }
             empty.addView(text("◷", 38f, gold, true).apply { gravity = Gravity.CENTER })
             empty.addView(text("هنوز یادآوری ثبت نکرده‌ای", 15f, primaryText, true).apply { gravity = Gravity.CENTER })
             empty.addView(text("اولین یادآورت را با دکمه زیر بساز.", 11f, muted).apply { gravity = Gravity.CENTER })
             root.addView(empty)
         } else items.forEach { item ->
-            val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(surface, 17) }
+            val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(surface, 17); if (isLightTheme) elevation = dp(4).toFloat() }
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             titleBox.addView(text(item.title, 16f, primaryText, true))
