@@ -139,7 +139,7 @@ class MedicationReminderActivity : Activity() {
     private var editorSoundName: String = "پیش‌فرض"
     private var editorSoundButton: TextView? = null
     private val soundPickerRequest = 7301
-    private val bg get() = TimeMateTheme.background(this)
+    private val bg = Color.rgb(12, 13, 16)
     private val surface = Color.rgb(29, 34, 42)
     private val gold = Color.rgb(244, 194, 92)
     private val muted = Color.rgb(190, 199, 211)
@@ -570,7 +570,7 @@ class MedicationReminderActivity : Activity() {
         }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(TimeMateTheme.fill(this@MedicationReminderActivity, color)); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), TimeMateTheme.stroke(this@MedicationReminderActivity))
+        setColor(color); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), Color.rgb(48, 47, 45))
     }
     private fun gap(parent: LinearLayout, height: Int) { parent.addView(View(this), LinearLayout.LayoutParams(1, dp(height))) }
     private fun space(width: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(width), 1) }

@@ -151,16 +151,16 @@ class WorldClockActivity : Activity() {
         SimpleDateFormat("HH:mm:ss", Locale.getDefault()).apply { timeZone = z }.format(Date())
 
     private fun shape(fill: Int, stroke: Int) = GradientDrawable().apply {
-        setColor(TimeMateTheme.fill(this@WorldClockActivity, fill))
+        setColor(fill)
         cornerRadius = dp(18).toFloat()
-        setStroke(dp(1), TimeMateTheme.stroke(this@WorldClockActivity))
+        setStroke(dp(1), stroke)
     }
 
     private fun label(s: String, size: Float, color: Int, bold: Boolean = false) =
         TextView(this).apply {
             text = s
             textSize = size
-            setTextColor(TimeMateTheme.fg(this@WorldClockActivity, color))
+            setTextColor(color)
             gravity = Gravity.CENTER
             if (bold) typeface = Typeface.DEFAULT_BOLD
         }
@@ -227,7 +227,7 @@ class WorldClockActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(18), dp(18), dp(24))
-            background = android.graphics.drawable.ColorDrawable(TimeMateTheme.background(this@WorldClockActivity))
+            background = android.graphics.drawable.ColorDrawable(Color.rgb(13, 18, 30))
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -279,7 +279,7 @@ class WorldClockActivity : Activity() {
         val search = EditText(this).apply {
             hint = "مثلاً لندن، Tokyo، Germany، نیویورک"
             textSize = 15f
-            setTextColor(TimeMateTheme.fg(this@WorldClockActivity, Color.WHITE))
+            setTextColor(Color.WHITE)
             setHintTextColor(Color.rgb(150, 165, 185))
             setSingleLine(true)
             setPadding(dp(14), dp(12), dp(14), dp(12))

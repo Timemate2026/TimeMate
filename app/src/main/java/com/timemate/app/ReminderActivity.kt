@@ -215,19 +215,19 @@ class GeneralReminderRingingActivity : Activity() {
 }
 
 class ReminderActivity : Activity() {
-    private val gold get() = TimeMateTheme.accent(this)
-    private val mint get() = if (TimeMateTheme.isLight(this)) Color.rgb(210, 92, 48) else Color.rgb(119, 225, 201)
-    private val bg get() = TimeMateTheme.background(this)
-    private val surface get() = TimeMateTheme.surface(this)
-    private val muted get() = TimeMateTheme.muted(this)
+    private val gold = Color.rgb(218, 181, 108)
+    private val mint = Color.rgb(119, 225, 201)
+    private val bg = Color.rgb(12, 13, 16)
+    private val surface = Color.rgb(25, 26, 30)
+    private val muted = Color.rgb(157, 158, 164)
     private fun dp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
     private fun text(v: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
-        text = v; textSize = size; setTextColor(TimeMateTheme.fg(this@ReminderActivity, color)); gravity = Gravity.CENTER_VERTICAL
+        text = v; textSize = size; setTextColor(color); gravity = Gravity.CENTER_VERTICAL
         if (bold) typeface = Typeface.DEFAULT_BOLD
         setPadding(dp(2), dp(4), dp(2), dp(4))
     }
     private fun panel(color: Int, radius: Int = 16) = GradientDrawable().apply {
-        setColor(TimeMateTheme.fill(this@ReminderActivity, color)); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), TimeMateTheme.stroke(this@ReminderActivity))
+        setColor(color); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), Color.rgb(48, 47, 45))
     }
     private fun button(v: String, color: Int, fg: Int, click: () -> Unit) = text(v, 14f, fg, true).apply {
         gravity = Gravity.CENTER; background = panel(color, 12); isClickable = true; isFocusable = true; setOnClickListener { click() }
