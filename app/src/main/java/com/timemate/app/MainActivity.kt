@@ -192,7 +192,7 @@ class MainActivity : Activity() {
             if (isLightTheme) elevation = dp(7).toFloat()
         }
         clockCard.addView(label("زمانِ تو", 13f, gold, true, Gravity.CENTER))
-        clockView = label("--:--", 46f, Color.WHITE, true, Gravity.CENTER)
+        clockView = label("--:--", 46f, primaryText, true, Gravity.CENTER)
         clockCard.addView(clockView)
         clockCard.addView(label("هر لحظه، فرصتی تازه است", 11f, Color.rgb(205, 198, 185), false, Gravity.CENTER))
         addGap(clockCard, 6)
@@ -210,7 +210,7 @@ class MainActivity : Activity() {
             cameraDistance = dp(1800).toFloat()
         }
         datePanel.addView(label(if (isEnglishHome) "DATE" else "تاریخ", 11f, gold, true, Gravity.CENTER))
-        dateView = label(homeDateText(), 16f, Color.WHITE, true, Gravity.CENTER)
+        dateView = label(homeDateText(), 16f, primaryText, true, Gravity.CENTER)
         datePanel.addView(dateView)
         datePanel.addView(label(if (isEnglishHome) "Swipe to switch calendar" else "برای تغییر تقویم، به چپ یا راست بکش", 10f, muted, false, Gravity.CENTER))
         var datePanelAnimating = false
@@ -249,7 +249,7 @@ class MainActivity : Activity() {
 
         // Yoozi welcome panel temporarily removed; reserved for a future redesign.
 
-        root.addView(label("دسترسی سریع", 18f, Color.WHITE, true, Gravity.START))
+        root.addView(label("دسترسی سریع", 18f, primaryText, true, Gravity.START))
         root.addView(label("ابزارهایی برای نظم دادن به زمانت", 12f, muted, false, Gravity.START))
         addGap(root, 12)
 
@@ -479,7 +479,7 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(12), dp(18), dp(12))
             setBackgroundColor(pageBackground)
         }
-        panel.addView(label("موسیقی دلخواهت را انتخاب کن", 19f, Color.WHITE, true, Gravity.CENTER))
+        panel.addView(label("موسیقی دلخواهت را انتخاب کن", 19f, primaryText, true, Gravity.CENTER))
         panel.addView(label("قبل از ذخیره، هر آهنگ را گوش کن", 12f, muted, false, Gravity.CENTER))
         val scroll = ScrollView(this)
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -493,7 +493,7 @@ class MainActivity : Activity() {
             }
             val name = column()
             name.addView(label("♫", 18f, gold, true, Gravity.START))
-            name.addView(label(title, 13f, Color.WHITE, true, Gravity.START))
+            name.addView(label(title, 13f, primaryText, true, Gravity.START))
             row.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
             lateinit var play: TextView
             play = actionButton("▶  پخش", Color.rgb(48, 41, 29), gold) {
@@ -557,7 +557,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val titleText = column()
-        titleText.addView(label("بیدارباش", 28f, Color.WHITE, true, Gravity.START))
+        titleText.addView(label("بیدارباش", 28f, primaryText, true, Gravity.START))
         titleText.addView(label("برای شروع روزت، زمان مناسب را تنظیم کن.", 13f, muted, false, Gravity.START))
         titleRow.addView(titleText, LinearLayout.LayoutParams(0, -2, 1f))
 
@@ -567,13 +567,13 @@ class MainActivity : Activity() {
             setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 15))
         }
         activeBadge.addView(label("⏰", 23f, gold, true, Gravity.CENTER))
-        activeBadge.addView(label("$activeCount", 19f, Color.WHITE, true, Gravity.CENTER))
+        activeBadge.addView(label("$activeCount", 19f, primaryText, true, Gravity.CENTER))
         activeBadge.addView(label("فعال", 9f, Color.rgb(220, 207, 183), true, Gravity.CENTER))
         titleRow.addView(activeBadge, LinearLayout.LayoutParams(dp(66), dp(90)))
         root.addView(titleRow, matchWrap())
         addGap(root, 20)
 
-        root.addView(label("آلارم‌های من", 18f, Color.WHITE, true, Gravity.START))
+        root.addView(label("آلارم‌های من", 18f, primaryText, true, Gravity.START))
         root.addView(label(if (alarmSelectionMode) "آلارم‌های موردنظر را انتخاب کن" else "برای انتخاب چند آلارم، یکی را چند لحظه نگه دار", 12f, muted, false, Gravity.START))
         addGap(root, 10)
         if (alarmSelectionMode) {
@@ -605,7 +605,7 @@ class MainActivity : Activity() {
             deleteButton.alpha = if (deleteButton.isEnabled) 1f else 0.45f
             selectionBar.addView(deleteButton, LinearLayout.LayoutParams(0, dp(48), 1f))
             selectionBar.addView(spaceWidth(7))
-            selectionBar.addView(actionButton("لغو", Color.rgb(45, 45, 48), Color.WHITE) {
+            selectionBar.addView(actionButton("لغو", Color.rgb(45, 45, 48), primaryText) {
                 selectedAlarmIndices.clear(); alarmSelectionMode = false; showAlarmScreen()
             }, LinearLayout.LayoutParams(dp(64), dp(48)))
             root.addView(selectionBar, matchWrap())
@@ -619,7 +619,7 @@ class MainActivity : Activity() {
                 setBackground(rounded(surface, 20))
             }
             empty.addView(label("◷", 42f, gold, true, Gravity.CENTER))
-            empty.addView(label("هنوز آلارمی نساختی", 16f, Color.WHITE, true, Gravity.CENTER))
+            empty.addView(label("هنوز آلارمی نساختی", 16f, primaryText, true, Gravity.CENTER))
             empty.addView(label("با دکمه زیر اولین بیدارباشت را اضافه کن.", 12f, muted, false, Gravity.CENTER))
             root.addView(empty, matchWrap())
         } else {
@@ -635,7 +635,7 @@ class MainActivity : Activity() {
                 if (isSelected) card.setBackground(roundedGradient(intArrayOf(Color.rgb(65, 52, 31), Color.rgb(39, 34, 27)), 18))
                 card.addView(label(if (isSelected) "✓" else if (alarmSelectionMode) "○" else "⋮", 23f, if (isSelected) gold else muted, true, Gravity.CENTER), LinearLayout.LayoutParams(dp(34), dp(48)))
                 val details = column()
-                details.addView(label(displayDigits(time), 34f, if (item.enabled) Color.WHITE else muted, true, Gravity.START))
+                details.addView(label(displayDigits(time), 34f, if (item.enabled) primaryText else muted, true, Gravity.START))
                 details.addView(label(item.label, 12f, muted, false, Gravity.START))
                 val repeatText = if (item.repeatDays.isEmpty()) "یک‌بار" else "تکرار: " + item.repeatDays.sorted().joinToString("، ") { dayName(it) }
                 details.addView(label(repeatText, 10f, gold, false, Gravity.START))
@@ -739,7 +739,7 @@ class MainActivity : Activity() {
         header.addView(label("TIMEMATE", 13f, muted, true, Gravity.END))
         root.addView(header)
         addGap(root, 22)
-        root.addView(label(if (existing == null) "آلارم جدید" else "ویرایش آلارم", 27f, Color.WHITE, true, Gravity.START))
+        root.addView(label(if (existing == null) "آلارم جدید" else "ویرایش آلارم", 27f, primaryText, true, Gravity.START))
         root.addView(label("جزئیات بیدارباش خودت را تنظیم کن", 13f, muted, false, Gravity.START))
         addGap(root, 22)
 
@@ -772,7 +772,7 @@ class MainActivity : Activity() {
             setText(initial.label)
             hint = "مثلاً بیدار شدن، جلسه، دارو..."
             textSize = 15f
-            setTextColor(Color.WHITE)
+            setTextColor(primaryText)
             setHintTextColor(muted)
             setSingleLine(true)
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -788,12 +788,12 @@ class MainActivity : Activity() {
         fun refreshDays() {
             dayViews.forEach { (day, view) ->
                 val selected = day in selectedDays
-                view.setTextColor(if (selected) Color.BLACK else Color.WHITE)
+                view.setTextColor(if (selected) Color.BLACK else primaryText)
                 view.setBackground(rounded(if (selected) gold else Color.rgb(43, 43, 47), 12))
             }
         }
         days.forEachIndexed { index, day ->
-            val chip = label(dayLabels[index], 14f, Color.WHITE, true, Gravity.CENTER).apply {
+            val chip = label(dayLabels[index], 14f, primaryText, true, Gravity.CENTER).apply {
                 setPadding(0, dp(10), 0, dp(10))
                 setBackground(rounded(Color.rgb(43, 43, 47), 12))
                 isClickable = true
@@ -814,12 +814,12 @@ class MainActivity : Activity() {
         fun refreshSnooze() {
             snoozeButtons.forEach { (value, view) ->
                 val selected = value == snooze
-                view.setTextColor(if (selected) Color.BLACK else Color.WHITE)
+                view.setTextColor(if (selected) Color.BLACK else primaryText)
                 view.setBackground(rounded(if (selected) gold else Color.rgb(43, 43, 47), 11))
             }
         }
         listOf(3, 5, 10, 15).forEach { value ->
-            val chip = label("$value", 14f, Color.WHITE, true, Gravity.CENTER).apply {
+            val chip = label("$value", 14f, primaryText, true, Gravity.CENTER).apply {
                 setBackground(rounded(Color.rgb(43, 43, 47), 11))
                 isClickable = true
                 setOnClickListener { snooze = value; refreshSnooze() }
@@ -867,7 +867,7 @@ class MainActivity : Activity() {
         soundCard.addView(label("می‌توانی صدای پیش‌فرض را نگه داری یا یک فایل صوتی از گوشی انتخاب کنی.", 10f, muted, false, Gravity.START))
 
         val volumeCard = section("بلندی صدای نهایی", "آلارم به‌تدریج تا این سطح صدا افزایش پیدا می‌کند")
-        val volumeLabel = label("$volumeValue٪", 19f, Color.WHITE, true, Gravity.CENTER)
+        val volumeLabel = label("$volumeValue٪", 19f, primaryText, true, Gravity.CENTER)
         volumeCard.addView(volumeLabel, matchWrap())
         val volumeSeek = SeekBar(this).apply {
             max = 100
@@ -888,7 +888,7 @@ class MainActivity : Activity() {
         val optionsCard = section("رفتار آلارم")
         val gradualSwitch = Switch(this).apply {
             text = "افزایش تدریجی صدا طی ۳۰ ثانیه"
-            setTextColor(Color.WHITE)
+            setTextColor(primaryText)
             isChecked = gradualEnabled
             buttonTintList = android.content.res.ColorStateList.valueOf(gold)
             setOnCheckedChangeListener { _, checked -> gradualEnabled = checked }
@@ -896,7 +896,7 @@ class MainActivity : Activity() {
         optionsCard.addView(gradualSwitch, matchWrap())
         val vibrationSwitch = Switch(this).apply {
             text = "لرزش گوشی"
-            setTextColor(Color.WHITE)
+            setTextColor(primaryText)
             isChecked = vibrationEnabled
             buttonTintList = android.content.res.ColorStateList.valueOf(gold)
             setOnCheckedChangeListener { _, checked -> vibrationEnabled = checked }
@@ -1206,17 +1206,17 @@ class MainActivity : Activity() {
         top.addView(label("TIMEMATE", 14f, muted, true, Gravity.END))
         root.addView(top)
         addGap(root, 34)
-        root.addView(label("زمان‌سنج", 24f, Color.WHITE, true, Gravity.CENTER))
+        root.addView(label("زمان‌سنج", 24f, primaryText, true, Gravity.CENTER))
         root.addView(label("حالت دلخواهت را انتخاب کن", 13f, muted, false, Gravity.CENTER))
         addGap(root, 20)
 
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        modes.addView(actionButton("کرنومتر", if (!countdownMode) gold else surface, if (!countdownMode) Color.BLACK else Color.WHITE) {
+        modes.addView(actionButton("کرنومتر", if (!countdownMode) gold else surface, if (!countdownMode) Color.BLACK else primaryText) {
             countdownMode = false
             showStopwatch()
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         modes.addView(spaceWidth(10))
-        modes.addView(actionButton("شمارش معکوس", if (countdownMode) gold else surface, if (countdownMode) Color.BLACK else Color.WHITE) {
+        modes.addView(actionButton("شمارش معکوس", if (countdownMode) gold else surface, if (countdownMode) Color.BLACK else primaryText) {
             countdownMode = true
             showStopwatch()
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -1229,13 +1229,13 @@ class MainActivity : Activity() {
             setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 24))
         }
         if (!countdownMode) {
-            stopwatchDisplay = label(formatElapsed(stopwatchElapsed), 42f, Color.WHITE, true, Gravity.CENTER)
+            stopwatchDisplay = label(formatElapsed(stopwatchElapsed), 42f, primaryText, true, Gravity.CENTER)
             card.addView(stopwatchDisplay)
             card.addView(label("ساعت : دقیقه : ثانیه . صدم", 11f, muted, false, Gravity.CENTER))
         } else {
             val elapsed = countdownElapsedBeforePause + if (countdownRunning) (SystemClock.elapsedRealtime() - countdownStartedAt) else 0L
             val remaining = countdownDuration - elapsed
-            countdownDisplay = label(if (remaining >= 0L) formatElapsed(remaining) else "-" + formatElapsed(-remaining), 42f, Color.WHITE, true, Gravity.CENTER)
+            countdownDisplay = label(if (remaining >= 0L) formatElapsed(remaining) else "-" + formatElapsed(-remaining), 42f, primaryText, true, Gravity.CENTER)
             card.addView(countdownDisplay)
             card.addView(label("زمان تنظیم‌شده: " + formatElapsed(countdownDuration), 12f, gold, false, Gravity.CENTER))
             countdownStatus = label(if (countdownAlerted) "زمان تمام شده؛ شمارش اضافه فعال است" else "برای تعیین زمان، دکمه تنظیم زمان را بزن", 11f, muted, false, Gravity.CENTER)
@@ -1254,20 +1254,20 @@ class MainActivity : Activity() {
                 if (stopwatchRunning) pauseStopwatch() else startStopwatch()
             }, LinearLayout.LayoutParams(0, dp(54), 1f))
             controls.addView(spaceWidth(10))
-            controls.addView(actionButton("دور / ثبت", surface, Color.WHITE) { recordLap() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+            controls.addView(actionButton("دور / ثبت", surface, primaryText) { recordLap() }, LinearLayout.LayoutParams(0, dp(54), 1f))
             controls.addView(spaceWidth(10))
-            controls.addView(actionButton("بازنشانی", surface, Color.WHITE) { resetStopwatch() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+            controls.addView(actionButton("بازنشانی", surface, primaryText) { resetStopwatch() }, LinearLayout.LayoutParams(0, dp(54), 1f))
         } else {
             controls.addView(actionButton(if (countdownRunning) "توقف" else "شروع", gold, Color.BLACK) {
                 if (countdownRunning) pauseCountdown() else startCountdown()
             }, LinearLayout.LayoutParams(0, dp(54), 1f))
             controls.addView(spaceWidth(10))
-            controls.addView(actionButton("بازنشانی", surface, Color.WHITE) { resetCountdown() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+            controls.addView(actionButton("بازنشانی", surface, primaryText) { resetCountdown() }, LinearLayout.LayoutParams(0, dp(54), 1f))
         }
         root.addView(controls)
         if (!countdownMode) {
             addGap(root, 24)
-            root.addView(label("دورهای ثبت‌شده", 17f, Color.WHITE, true, Gravity.START))
+            root.addView(label("دورهای ثبت‌شده", 17f, primaryText, true, Gravity.START))
             addGap(root, 8)
             lapList = column()
             val lapsScroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(lapList) }
@@ -1318,7 +1318,7 @@ class MainActivity : Activity() {
         root.addView(top)
         addGap(root, 28)
 
-        root.addView(label("تنظیم زمان", 25f, Color.WHITE, true, Gravity.CENTER))
+        root.addView(label("تنظیم زمان", 25f, primaryText, true, Gravity.CENTER))
         root.addView(label("ساعت، دقیقه و ثانیه را انتخاب کن", 13f, muted, false, Gravity.CENTER))
         addGap(root, 26)
 
@@ -1378,7 +1378,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        buttons.addView(actionButton("انصراف", surface, Color.WHITE) {
+        buttons.addView(actionButton("انصراف", surface, primaryText) {
             showStopwatch()
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
         buttons.addView(spaceWidth(12))
@@ -1470,7 +1470,7 @@ class MainActivity : Activity() {
         if (stopwatchElapsed == 0L && !stopwatchRunning) return
         if (stopwatchRunning) stopwatchElapsed = SystemClock.elapsedRealtime() - stopwatchBase
         stopwatchLapCount++
-        val item = label("دور " + stopwatchLapCount + "     " + formatElapsed(stopwatchElapsed), 14f, Color.WHITE, false, Gravity.START).apply {
+        val item = label("دور " + stopwatchLapCount + "     " + formatElapsed(stopwatchElapsed), 14f, primaryText, false, Gravity.START).apply {
             setPadding(dp(14), dp(12), dp(14), dp(12))
             setBackground(rounded(surface, 12))
         }
@@ -1546,7 +1546,7 @@ class MainActivity : Activity() {
             val iconView = label(icon, if (wide) 30f else 25f, gold, false, Gravity.CENTER)
             addView(iconView, LinearLayout.LayoutParams(dp(48), -1))
             val texts = column()
-            texts.addView(label(title, 14f, Color.WHITE, true, Gravity.START))
+            texts.addView(label(title, 14f, primaryText, true, Gravity.START))
             texts.addView(label(subtitle, 11f, muted, false, Gravity.START))
             addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
         }
