@@ -206,10 +206,10 @@ class MedicationReminderActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(13), dp(15), dp(13))
             background = rounded(if (isLightTheme) surface else Color.rgb(28, 54, 55), 16)
-                if (isLightTheme) elevation = dp(4).toFloat()
+            TimeMateTheme.applyRaised(this, this@MedicationReminderActivity, 16, surface)
         }
         info.addView(text("✦  یادآوری هوشمند", 14f, accentMint, true, Gravity.START))
-        info.addView(text("فاصله و زمان را دقیقاً مطابق دستور پزشک یا داروساز وارد کن. TimeMate برنامه درمانی یا مقدار مصرف را پیشنهاد نمی‌کند.", 12f, Color.rgb(225, 241, 238), false, Gravity.START))
+        info.addView(text("فاصله و زمان را دقیقاً مطابق دستور پزشک یا داروساز وارد کن. TimeMate برنامه درمانی یا مقدار مصرف را پیشنهاد نمی‌کند.", 12f, if (isLightTheme) primaryText else Color.rgb(225, 241, 238), false, Gravity.START))
         root.addView(info, match())
         gap(root, 22)
 
@@ -221,7 +221,7 @@ class MedicationReminderActivity : Activity() {
                 gravity = Gravity.CENTER
                 setPadding(dp(18), dp(30), dp(18), dp(30))
                 background = rounded(surface, 18)
-                if (isLightTheme) elevation = dp(5).toFloat()
+                TimeMateTheme.applyRaised(this, this@MedicationReminderActivity, 18, surface)
             }
             empty.addView(text("💊", 38f, gold, true, Gravity.CENTER))
             empty.addView(text("هنوز یادآور دارویی نداری", 15f, primaryText, true, Gravity.CENTER))
@@ -233,7 +233,7 @@ class MedicationReminderActivity : Activity() {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(15), dp(13), dp(15), dp(13))
                     background = rounded(surface, 17)
-                if (isLightTheme) elevation = dp(4).toFloat()
+                    TimeMateTheme.applyRaised(this, this@MedicationReminderActivity, 17, surface)
                 }
                 val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
