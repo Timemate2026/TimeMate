@@ -38,7 +38,8 @@ internal object LuxuryConfirmDialog {
             (context.resources.displayMetrics.widthPixels - dp(40)).coerceAtMost(dp(560)),
             android.view.WindowManager.LayoutParams.WRAP_CONTENT
         )
-        dialog.findViewById<TextView>(android.R.id.alertTitle)?.apply {
+        val titleId = context.resources.getIdentifier("alertTitle", "id", "android")
+        if (titleId != 0) dialog.findViewById<TextView>(titleId)?.apply {
             setTextColor(ink)
             textSize = 18f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
