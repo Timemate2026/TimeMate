@@ -243,10 +243,8 @@ class ReminderActivity : Activity() {
     private fun showList() {
         val scroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(20), dp(20), dp(20), dp(30)); background = android.graphics.drawable.ColorDrawable(bg) }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(text("‹  بازگشت", 15f, gold, true).apply { setOnClickListener { finish() }; isClickable = true }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(text("TIMEMATE", 13f, muted, true))
-        root.addView(header); gap(root, 22)
+        // Simplified page top: no duplicate app wordmark or back row.
+        gap(root, 8)
         root.addView(text("یادآورها", 28f, primaryText, true))
         root.addView(text("کارهای مهمت را به موقع به خاطر بسپار.", 12f, muted)); gap(root, 16)
         val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(if (isLightTheme) surface else Color.rgb(28, 54, 55)); TimeMateTheme.applyRaised(this, this@ReminderActivity, 18, surface) }
