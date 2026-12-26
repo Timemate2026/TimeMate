@@ -220,7 +220,7 @@ class MainActivity : Activity() {
         }
         page.addView(fixedHeader, LinearLayout.LayoutParams(-1, -2))
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        addGap(root, 10)
+        addGap(root, 22)
 
         // Compact, frameless home clock and calendar
         root.addView(label("سلام، خوش اومدی 👋", 19f, primaryText, true, Gravity.START))
@@ -595,7 +595,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = pageBackground
         window.decorView.systemUiVisibility = 0
         val root = column().apply {
-            setPadding(dp(22), dp(22), dp(22), dp(100))
+            setPadding(dp(22), dp(38), dp(22), dp(100))
             setBackgroundColor(pageBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
@@ -847,7 +847,7 @@ class MainActivity : Activity() {
             isVerticalScrollBarEnabled = false
         }
         val root = column().apply {
-            setPadding(dp(22), dp(18), dp(22), dp(28))
+            setPadding(dp(22), dp(34), dp(22), dp(28))
             setBackgroundColor(pageBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
@@ -952,7 +952,7 @@ class MainActivity : Activity() {
             val display = if (editingAlarmSoundUri.isNotBlank()) "آهنگ انتخابی از گوشی" else soundName
             soundButton.text = "♫   $display     تغییر صدا"
         }
-        soundButton = actionButton("♫   $soundName     تغییر صدا", Color.rgb(43, 43, 47), gold) {
+        soundButton = actionButton("♫   $soundName     تغییر صدا", if (isLightTheme) Color.rgb(43, 43, 47) else Color.rgb(70, 77, 88), if (isLightTheme) gold else Color.rgb(255, 224, 160)) {
             val choices = arrayOf("♪  آهنگ‌های داخلی TimeMate", "▣  انتخاب آهنگ از گوشی", "◉  صدای پیش‌فرض گوشی", "خاموش")
             val dialog = AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
                 .setItems(choices) { dialog, which ->
@@ -1310,7 +1310,7 @@ class MainActivity : Activity() {
         clockHandler.removeCallbacks(stopwatchTick)
         clockHandler.removeCallbacks(countdownTick)
         val root = column().apply {
-            setPadding(dp(22), dp(24), dp(22), dp(30))
+            setPadding(dp(22), dp(40), dp(22), dp(30))
             setBackgroundColor(pageBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
@@ -1417,7 +1417,7 @@ class MainActivity : Activity() {
         val initialSeconds = (currentTotalSeconds % 60L).toInt()
 
         val root = column().apply {
-            setPadding(dp(22), dp(20), dp(22), dp(30))
+            setPadding(dp(22), dp(36), dp(22), dp(30))
             setBackgroundColor(pageBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
