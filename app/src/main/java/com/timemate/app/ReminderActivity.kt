@@ -166,7 +166,7 @@ class GeneralReminderRingingActivity : Activity() {
         root.addView(TextView(this).apply { text = "T I M E M A T E"; textSize = 12f; letterSpacing = .22f; gravity = Gravity.CENTER; setTextColor(mint) })
         root.addView(TextView(this).apply { text = "یادآور شما"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(muted); setPadding(0, dp(36), 0, dp(12)) })
         root.addView(TextView(this).apply { text = "◷"; textSize = 48f; gravity = Gravity.CENTER; setTextColor(mint) })
-        root.addView(TextView(this).apply { text = item.title; textSize = 29f; gravity = Gravity.CENTER; setTextColor(primaryText); typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(16), 0, dp(8)) })
+        root.addView(TextView(this).apply { text = item.title; textSize = 29f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(16), 0, dp(8)) })
         if (item.note.isNotBlank()) root.addView(TextView(this).apply { text = item.note; textSize = 16f; gravity = Gravity.CENTER; setTextColor(gold); setPadding(0, 0, 0, dp(20)) })
         root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         root.addView(button("۱۰ دقیقه بعد یادآوری کن", Color.rgb(43, 43, 47), gold) { ReminderStore.snooze(this, id); finishAlert() },
@@ -245,25 +245,25 @@ class ReminderActivity : Activity() {
         header.addView(text("‹  بازگشت", 15f, gold, true).apply { setOnClickListener { finish() }; isClickable = true }, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(text("TIMEMATE", 13f, muted, true))
         root.addView(header); gap(root, 22)
-        root.addView(text("یادآورها", 28f, Color.WHITE, true))
+        root.addView(text("یادآورها", 28f, primaryText, true))
         root.addView(text("کارهای مهمت را به موقع به خاطر بسپار.", 12f, muted)); gap(root, 16)
         val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(Color.rgb(28, 54, 55)) }
         info.addView(text("✦  زمانت را هوشمندانه مدیریت کن", 14f, mint, true))
-        info.addView(text("برای یادآوری کارها، قرارها و برنامه‌های روزانه؛ حتی وقتی TimeMate بسته است.", 12f, Color.WHITE))
+        info.addView(text("برای یادآوری کارها، قرارها و برنامه‌های روزانه؛ حتی وقتی TimeMate بسته است.", 12f, primaryText))
         root.addView(info); gap(root, 20)
-        root.addView(text("یادآورهای ثبت‌شده", 17f, Color.WHITE, true)); gap(root, 10)
+        root.addView(text("یادآورهای ثبت‌شده", 17f, primaryText, true)); gap(root, 10)
         val items = ReminderStore.all(this).sortedBy { if (it.enabled) ReminderStore.nextAt(it) else Long.MAX_VALUE }
         if (items.isEmpty()) {
             val empty = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(18), dp(28), dp(18), dp(28)); background = panel(surface, 18) }
             empty.addView(text("◷", 38f, gold, true).apply { gravity = Gravity.CENTER })
-            empty.addView(text("هنوز یادآوری ثبت نکرده‌ای", 15f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
+            empty.addView(text("هنوز یادآوری ثبت نکرده‌ای", 15f, primaryText, true).apply { gravity = Gravity.CENTER })
             empty.addView(text("اولین یادآورت را با دکمه زیر بساز.", 11f, muted).apply { gravity = Gravity.CENTER })
             root.addView(empty)
         } else items.forEach { item ->
             val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(surface, 17) }
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            titleBox.addView(text(item.title, 16f, Color.WHITE, true))
+            titleBox.addView(text(item.title, 16f, primaryText, true))
             if (item.note.isNotBlank()) titleBox.addView(text(item.note, 11f, muted))
             top.addView(titleBox, LinearLayout.LayoutParams(0, -2, 1f))
             val sw = Switch(this).apply { isChecked = item.enabled; buttonTintList = android.content.res.ColorStateList.valueOf(gold)
@@ -305,7 +305,7 @@ class ReminderActivity : Activity() {
         val scroller = ScrollView(this).apply { addView(box); isVerticalScrollBarEnabled = false }
         fun caption(s: String) { box.addView(text(s, 12f, gold, true)); gap(box, 4) }
         fun field(hint: String, value: String = "") = EditText(this).apply {
-            this.hint = hint; setText(value); textSize = 14f; setTextColor(Color.WHITE); setHintTextColor(muted)
+            this.hint = hint; setText(value); textSize = 14f; setTextColor(primaryText); setHintTextColor(muted)
             setSingleLine(true); setPadding(dp(12), dp(10), dp(12), dp(10)); background = panel(Color.rgb(34, 35, 40), 11)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         }
@@ -337,15 +337,15 @@ class ReminderActivity : Activity() {
         box.addView(timeButton, LinearLayout.LayoutParams(-1, dp(60))); gap(box, 12)
         caption("تکرار")
         val group = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        val once = RadioButton(this).apply { text = "فقط یک‌بار"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(mint); id = View.generateViewId() }
-        val daily = RadioButton(this).apply { text = "هر روز"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(mint); id = View.generateViewId() }
-        val weekly = RadioButton(this).apply { text = "هر هفته"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(mint); id = View.generateViewId() }
+        val once = RadioButton(this).apply { text = "فقط یک‌بار"; setTextColor(primaryText); buttonTintList = android.content.res.ColorStateList.valueOf(mint); id = View.generateViewId() }
+        val daily = RadioButton(this).apply { text = "هر روز"; setTextColor(primaryText); buttonTintList = android.content.res.ColorStateList.valueOf(mint); id = View.generateViewId() }
+        val weekly = RadioButton(this).apply { text = "هر هفته"; setTextColor(primaryText); buttonTintList = android.content.res.ColorStateList.valueOf(mint); id = View.generateViewId() }
         group.addView(once); group.addView(daily); group.addView(weekly); group.check(when (repeat) { 1 -> daily.id; 2 -> weekly.id; else -> once.id })
         group.setOnCheckedChangeListener { _, checked -> repeat = when (checked) { daily.id -> 1; weekly.id -> 2; else -> 0 } }
         box.addView(group)
         var volume = existing?.volume ?: 65
         caption(if (TimeMateCalendarUi.isEnglish(this)) "Alert volume" else "بلندی صدای بیپ")
-        val volumeLabel = text("$volume٪", 16f, Color.WHITE, true).apply { gravity = Gravity.CENTER }
+        val volumeLabel = text("$volume٪", 16f, primaryText, true).apply { gravity = Gravity.CENTER }
         box.addView(volumeLabel, LinearLayout.LayoutParams(-1, dp(28)))
         val volumeSeek = SeekBar(this).apply {
             max = 100
