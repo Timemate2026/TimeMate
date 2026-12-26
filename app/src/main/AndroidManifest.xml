@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -7,6 +8,8 @@
     <application
         android:allowBackup="true"
         android:label="TimeMate"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/AppTheme"
         android:supportsRtl="true">
         <activity android:name=".ReminderActivity" android:exported="false" />
@@ -24,14 +27,8 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTop" />
-        <receiver
-            android:name=".AlarmFireReceiver"
-            android:enabled="true"
-            android:exported="false" />
-        <receiver
-            android:name=".MedicationAlarmReceiver"
-            android:enabled="true"
-            android:exported="false">
+        <receiver android:name=".AlarmFireReceiver" android:enabled="true" android:exported="false" />
+        <receiver android:name=".MedicationAlarmReceiver" android:enabled="true" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
