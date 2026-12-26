@@ -672,41 +672,83 @@ class MedicationRingingActivity : Activity() {
     }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
     private fun startReminderAlert() {
-        val item = MedicationReminderStore.all(this).firstOrNull { it.id == reminderId }
-        try {
-            val selected = item?.soundUri?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
-            val builtInId = item?.soundName?.takeIf { it.isNotBlank() && it != "پیش‌فرض" && it != "بی‌صدا" }?.let { resources.getIdentifier(it, "raw", packageName) } ?: 0
-            if (item?.soundName == "بی‌صدا") { /* intentionally silent */ }
-            else if (builtInId != 0) {
-                player = MediaPlayer.create(this, builtInId)?.apply { isLooping = true; setVolume(0.85f, 0.85f); start() }
-            } else {
-            val uri = selected ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            if (uri != null) {
+        val item = MedicationReminderStore.all(this).firstOrNull { it.id == reminderId } ?: return
+        if (item.soundName != "بی‌صدا") {
+            try {
+                val selectedUri = item.soundUri.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+                val builtInId = item.soundName.takeIf { it.isNotBlank() && it != "پیش‌فرض" }?.let {
+                    resources.getIdentifier(it, "raw", packageName)
+                } ?: 0
+                val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+
                 player = MediaPlayer().apply {
-                    setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                    setDataSource(this@MedicationRingingActivity, uri)
+                    // Every sound source uses the alarm audio stream so Android does not
+                    // silently route built-in tracks through the lower media volume.
+                    setAudioAttributes(AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build())
+                    when {
+                        selectedUri != null -> setDataSource(this@MedicationRingingActivity, selectedUri)
+                        builtInId != 0 -> {
+                            val descriptor = resources.openRawResourceFd(builtInId)
+                            try { setDataSource(descriptor.fileDescriptor, descriptor.startOffset, descriptor.length) }
+                            finally { descriptor.close() }
+                        }
+                        defaultUri != null -> setDataSource(this@MedicationRingingActivity, defaultUri)
+                        else -> throw IllegalStateException("No alarm sound is available")
+                    }
                     isLooping = true
-                    val gradual = item?.gradual ?: true
-                    val initial = if (gradual) 0f else 0.85f
+                    val initial = if (item.gradual) 0f else 0.85f
                     setVolume(initial, initial)
                     prepare()
                     start()
                 }
-                if (item?.gradual != false) { volumeStep = 1; handler.postDelayed(volumeRamp, 1000) }
-            }
-            }
-        } catch (_: Exception) {
-            try {
-                val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                if (fallback != null) player = MediaPlayer().apply {
-                    setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                    setDataSource(this@MedicationRingingActivity, fallback); isLooping = true; setVolume(0.85f, 0.85f); prepare(); start()
+                if (item.gradual) {
+                    volumeStep = 1
+                    handler.removeCallbacks(volumeRamp)
+                    handler.postDelayed(volumeRamp, 1000)
                 }
-            } catch (_: Exception) { }
+            } catch (_: Exception) {
+                // A failed custom sound falls back to the system alarm sound and keeps
+                // the same gradual-volume behavior.
+                try {
+                    val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                    if (fallback != null) {
+                        player = MediaPlayer().apply {
+                            setAudioAttributes(AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build())
+                            setDataSource(this@MedicationRingingActivity, fallback)
+                            isLooping = true
+                            val initial = if (item.gradual) 0f else 0.85f
+                            setVolume(initial, initial)
+                            prepare()
+                            start()
+                        }
+                        if (item.gradual) {
+                            volumeStep = 1
+                            handler.removeCallbacks(volumeRamp)
+                            handler.postDelayed(volumeRamp, 1000)
+                        }
+                    }
+                } catch (_: Exception) { }
+            }
         }
-        try { vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator; if (Build.VERSION.SDK_INT >= 26) vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 450, 450), 0)) else { vibrator?.vibrate(longArrayOf(0, 450, 450), 0) } } catch (_: Exception) { }
+        try {
+            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            if (Build.VERSION.SDK_INT >= 26) vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 450, 450), 0))
+            else { @Suppress("DEPRECATION") vibrator?.vibrate(longArrayOf(0, 450, 450), 0) }
+        } catch (_: Exception) { }
     }
-    private fun closeReminderAlert() { (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(reminderId.hashCode()); finish() }
+    private fun closeReminderAlert() {
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(reminderId.hashCode())
+        moveTaskToBack(true)
+        finish()
+    }
     override fun onDestroy() { handler.removeCallbacksAndMessages(null); try { player?.stop() } catch (_: Exception) { }; try { player?.release() } catch (_: Exception) { }; player = null; try { vibrator?.cancel() } catch (_: Exception) { }; super.onDestroy() }
 }
 class MedicationAlarmReceiver : BroadcastReceiver() {

@@ -201,6 +201,7 @@ class GeneralReminderRingingActivity : Activity() {
     }
     private fun finishAlert() {
         (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id.hashCode())
+        moveTaskToBack(true)
         finish()
     }
     private fun button(label: String, color: Int, fg: Int, click: () -> Unit) = TextView(this).apply {

@@ -421,6 +421,8 @@ class AlarmRingingActivity : Activity() {
     private fun finishRinging(cancelPendingSnooze: Boolean = true) {
         AlarmScheduler.dismissNotification(this, alarmIndex)
         if (cancelPendingSnooze) AlarmScheduler.cancelSnooze(this, alarmIndex)
+        // Do not reveal TimeMate's main screen after the user dismisses an alarm.
+        moveTaskToBack(true)
         finish()
     }
 
