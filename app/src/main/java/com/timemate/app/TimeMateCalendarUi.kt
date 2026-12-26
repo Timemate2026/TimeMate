@@ -56,19 +56,20 @@ object TimeMateCalendarUi {
         var year = selected.get(Calendar.YEAR)
         var month = selected.get(Calendar.MONTH)
         var day = selected.get(Calendar.DAY_OF_MONTH)
-        val bg = Color.rgb(19, 25, 34)
-        val panel = Color.rgb(239, 246, 249)
-        val ink = Color.rgb(27, 43, 58)
-        val teal = Color.rgb(24, 126, 133)
-        val blue = Color.rgb(80, 119, 164)
-        val gold = Color.rgb(225, 190, 126)
+        val light = TimeMateTheme.isLight(context)
+        val bg = TimeMateTheme.background(context)
+        val panel = TimeMateTheme.surface(context)
+        val ink = TimeMateTheme.ink(context)
+        val teal = TimeMateTheme.sage(context)
+        val blue = TimeMateTheme.gold(context)
+        val gold = TimeMateTheme.gold(context)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = if (english) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
             setPadding(dp(context, 18), dp(context, 18), dp(context, 18), dp(context, 14))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(bg, Color.rgb(29, 42, 55))).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, if (light) intArrayOf(Color.rgb(255, 255, 252), Color.rgb(245, 242, 234)) else intArrayOf(bg, Color.rgb(29, 42, 55))).apply {
                 cornerRadius = dp(context, 24).toFloat()
-                setStroke(dp(context, 1), Color.rgb(83, 112, 132))
+                setStroke(dp(context, 1), TimeMateTheme.border(context))
             }
         }
         fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
@@ -76,7 +77,7 @@ object TimeMateCalendarUi {
             if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }
         root.addView(label(if (english) "SELECT DATE" else "انتخاب تاریخ", 21f, gold, true), LinearLayout.LayoutParams(-1, dp(context, 38)))
-        root.addView(label(if (english) "Large, fixed-size date controls" else "انتخاب روز، ماه و سال", 13f, Color.rgb(184, 207, 220)), LinearLayout.LayoutParams(-1, dp(context, 30)))
+        root.addView(label(if (english) "Large, fixed-size date controls" else "انتخاب روز، ماه و سال", 13f, TimeMateTheme.muted(context)), LinearLayout.LayoutParams(-1, dp(context, 30)))
 
         val columns = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         val dayValue = label("", 27f, ink, true)
@@ -105,7 +106,7 @@ object TimeMateCalendarUi {
                 background = GradientDrawable().apply { setColor(panel); cornerRadius = dp(context, 17).toFloat(); setStroke(dp(context, 2), accent) } }
             col.addView(label(title, 12f, accent, true), LinearLayout.LayoutParams(-1, dp(context, 28)))
             fun arrow(symbol: String, delta: Int): TextView = label(symbol, 25f, accent, true).apply {
-                background = GradientDrawable().apply { setColor(Color.rgb(220, 232, 238)); cornerRadius = dp(context, 10).toFloat() }
+                background = GradientDrawable().apply { setColor(if (light) Color.rgb(246, 243, 236) else Color.rgb(220, 232, 238)); cornerRadius = dp(context, 10).toFloat() }
                 isClickable = true; isFocusable = true
                 setOnClickListener { change(delta); update() }
             }
@@ -116,7 +117,7 @@ object TimeMateCalendarUi {
         }
         val dayCol = controlColumn(if (english) "DAY" else "روز", dayValue, teal) { delta -> day = (day + delta - 1 + maxDay()) % maxDay() + 1 }
         val monthCol = controlColumn(if (english) "MONTH" else "ماه", monthValue, blue) { delta -> month = (month + delta + 12) % 12 }
-        val yearCol = controlColumn(if (english) "YEAR" else "سال", yearValue, Color.rgb(150, 104, 67)) { delta -> year = (year + delta).coerceIn(1, 9999) }
+        val yearCol = controlColumn(if (english) "YEAR" else "سال", yearValue, TimeMateTheme.gold(context)) { delta -> year = (year + delta).coerceIn(1, 9999) }
         val ordered = if (english) listOf(dayCol, monthCol, yearCol) else listOf(yearCol, monthCol, dayCol)
         ordered.forEachIndexed { index, col ->
             columns.addView(col, LinearLayout.LayoutParams(0, dp(context, 180), 1f).apply {
@@ -142,7 +143,7 @@ object TimeMateCalendarUi {
                     onSelected(result.timeInMillis); dialog.dismiss()
                 }
             }
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply { setTextColor(Color.rgb(132, 205, 199)); textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply { setTextColor(TimeMateTheme.sage(context)); textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
         }
         dialog.show()
     }
