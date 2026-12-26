@@ -804,7 +804,7 @@ class MainActivity : Activity() {
         }
 
         val timeCard = section("زمان آلارم", "ساعت و دقیقه را انتخاب کن")
-        val timeRow = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        val timeRow = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         fun timePicker(value: Int, max: Int): TimeWheelPicker =
             TimeWheelPicker(this, max, value, gold, Color.rgb(255, 250, 235), Color.rgb(31, 33, 39))
         val hourPicker = timePicker(initial.hour, 23)
