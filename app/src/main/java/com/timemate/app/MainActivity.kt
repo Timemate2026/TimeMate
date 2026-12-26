@@ -747,6 +747,7 @@ class MainActivity : Activity() {
             val card = column().apply {
                 setPadding(dp(16), dp(14), dp(16), dp(14))
                 setBackground(rounded(surface, 18))
+                TimeMateTheme.applyRaised(this, this@MainActivity, 18, surface)
             }
             card.addView(label(title, 15f, gold, true, Gravity.START))
             if (subtitle != null) card.addView(label(subtitle, 11f, muted, false, Gravity.START))
@@ -1322,9 +1323,9 @@ class MainActivity : Activity() {
         root.addView(label("ساعت، دقیقه و ثانیه را انتخاب کن", 13f, muted, false, Gravity.CENTER))
         addGap(root, 26)
 
-        val preview = label("", 34f, goldLight, true, Gravity.CENTER).apply {
+        val preview = label("", 34f, if (isLightTheme) TimeMateTheme.ink(this@MainActivity) else goldLight, true, Gravity.CENTER).apply {
             setPadding(dp(12), dp(18), dp(12), dp(18))
-            setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 22))
+            setBackground(if (isLightTheme) roundedGradient(intArrayOf(Color.rgb(255, 255, 252), Color.rgb(245, 242, 234)), 22) else roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 22))
         }
 
         val pickersRow = LinearLayout(this).apply {
@@ -1542,7 +1543,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
             setBackground(rounded(surface, 18))
-            if (isLightTheme) elevation = dp(5).toFloat()
+            TimeMateTheme.applyRaised(this, this@MainActivity, 18, surface)
             val iconView = label(icon, if (wide) 30f else 25f, gold, false, Gravity.CENTER)
             addView(iconView, LinearLayout.LayoutParams(dp(48), -1))
             val texts = column()
