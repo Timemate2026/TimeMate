@@ -155,11 +155,14 @@ class MainActivity : Activity() {
         }
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val profile = label("✦", 22f, gold, true, Gravity.CENTER).apply {
-            setBackground(rounded(Color.rgb(38, 34, 27), 16))
+            setBackground(rounded(surface, 16))
+            applyHomeRaised(this, 16, surface)
+            contentDescription = "TimeMate"
         }
         header.addView(profile, LinearLayout.LayoutParams(dp(44), dp(44)))
         languageToggleView = label("FA", 13f, gold, true, Gravity.CENTER).apply {
             setBackground(rounded(surface, 14))
+            applyHomeRaised(this, 14, surface)
             isClickable = true
             isFocusable = true
             setOnClickListener {
@@ -174,6 +177,7 @@ class MainActivity : Activity() {
         header.addView(spaceWidth(7))
         themeToggleView = label(if (isLightTheme) "☾" else "☼", 20f, gold, true, Gravity.CENTER).apply {
             setBackground(rounded(surface, 14))
+            applyHomeRaised(this, 14, surface)
             isClickable = true
             isFocusable = true
             contentDescription = "تغییر تم روشن و تیره"
@@ -193,14 +197,21 @@ class MainActivity : Activity() {
 
         val clockSection = column().apply {
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 0)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = rounded(surface, 26)
+            applyHomeInset(this, 26, if (isLightTheme) TimeMateTheme.field(this@MainActivity) else surface)
         }
-        clockView = label("--:--", 34f, primaryText, true, Gravity.CENTER)
+        clockView = label("--:--", 42f, primaryText, true, Gravity.CENTER).apply {
+            letterSpacing = 0.035f
+            setPadding(dp(4), dp(2), dp(4), dp(2))
+        }
         clockSection.addView(clockView)
         val datePanel = column().apply {
             gravity = Gravity.CENTER
-            setPadding(dp(4), 0, dp(4), 0)
+            setPadding(dp(12), dp(7), dp(12), dp(7))
             cameraDistance = dp(1800).toFloat()
+            background = rounded(surface, 16)
+            applyHomeRaised(this, 16, surface)
         }
         dateView = label(homeDateText(), 13f, gold, true, Gravity.CENTER)
         datePanel.addView(dateView)
@@ -238,7 +249,9 @@ class MainActivity : Activity() {
         clockSection.addView(datePanel, matchWrap())
         root.addView(clockSection, matchWrap())
         val clockSeparator = View(this).apply {
-            setBackgroundColor(if (isLightTheme) Color.rgb(220, 211, 194) else Color.rgb(91, 75, 49))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.TRANSPARENT, gold, Color.TRANSPARENT))
+            alpha = 0.55f
         }
         root.addView(clockSeparator, LinearLayout.LayoutParams(-1, dp(1)).apply {
             topMargin = dp(7)
@@ -314,7 +327,7 @@ class MainActivity : Activity() {
         root.addView(rowThree)
         addGap(root, 22)
 
-        root.addView(label("طراحی اولیه • نسخه در حال توسعه", 11f, muted, false, Gravity.CENTER))
+        root.addView(label("هر لحظه، فرصتی تازه است", 11f, muted, false, Gravity.CENTER))
         scroll.addView(root)
         homeScreen = scroll
         setContentView(scroll)
@@ -1604,15 +1617,51 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            setBackground(rounded(surface, 18))
-            TimeMateTheme.applyRaised(this, this@MainActivity, 18, surface)
+            background = rounded(surface, 20)
+            applyHomeRaised(this, 20, surface)
+            isFocusable = true
             val iconView = label(icon, if (wide) 30f else 25f, gold, false, Gravity.CENTER)
             addView(iconView, LinearLayout.LayoutParams(dp(48), -1))
             val texts = column()
             texts.addView(label(title, 14f, primaryText, true, Gravity.START))
             texts.addView(label(subtitle, 11f, muted, false, Gravity.START))
             addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+            setOnTouchListener { view, event ->
+                when (event.action) {
+                    android.view.MotionEvent.ACTION_DOWN -> view.animate().scaleX(0.975f).scaleY(0.975f).setDuration(90).start()
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> view.animate().scaleX(1f).scaleY(1f).setDuration(130).start()
+                }
+                false
+            }
         }
+
+    /** Home-only neumorphic surfaces: soft two-sided light shadows and restrained dark relief. */
+    private fun applyHomeRaised(view: View, radius: Int, baseColor: Int = surface) {
+        if (isLightTheme) {
+            TimeMateTheme.applyRaised(view, this, radius, baseColor)
+        } else {
+            view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            view.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(34, 36, 41), Color.rgb(23, 24, 28))).apply {
+                cornerRadius = dp(radius).toFloat()
+                setStroke(dp(1), Color.rgb(48, 50, 56))
+            }
+            view.elevation = dp(2).toFloat()
+        }
+    }
+
+    private fun applyHomeInset(view: View, radius: Int, baseColor: Int = surface) {
+        if (isLightTheme) {
+            TimeMateTheme.applyInset(view, this, radius, baseColor)
+        } else {
+            view.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(8, 9, 12), Color.rgb(25, 27, 32))).apply {
+                cornerRadius = dp(radius).toFloat()
+                setStroke(dp(1), Color.rgb(42, 44, 50))
+            }
+            view.elevation = 0f
+        }
+    }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
         val lightFill = isLightTheme && color != gold
