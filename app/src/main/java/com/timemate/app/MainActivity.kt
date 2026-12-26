@@ -1332,15 +1332,8 @@ class MainActivity : Activity() {
             setBackgroundColor(pageBackground)
             addView(root)
         }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val back = label("‹  بازگشت", 16f, gold, true, Gravity.START).apply {
-            isClickable = true
-            setOnClickListener { closeStopwatch() }
-        }
-        top.addView(back, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(label("TIMEMATE", 14f, muted, true, Gravity.END))
-        root.addView(top)
-        addGap(root, 34)
+        // Minimal stopwatch header: no app wordmark or in-page back control.
+        addGap(root, 14)
         root.addView(label("زمان‌سنج", 24f, primaryText, true, Gravity.CENTER))
         root.addView(label("حالت دلخواهت را انتخاب کن", 13f, muted, false, Gravity.CENTER))
         addGap(root, 20)
@@ -1447,17 +1440,8 @@ class MainActivity : Activity() {
             addView(root)
         }
 
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        top.addView(label("‹  بازگشت", 15f, gold, true, Gravity.START).apply {
-            isClickable = true
-            setOnClickListener { showStopwatch() }
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(label("TIMEMATE", 13f, muted, true, Gravity.END))
-        root.addView(top)
-        addGap(root, 28)
+        // Keep the duration picker visually consistent with the frameless stopwatch screen.
+        addGap(root, 12)
 
         root.addView(label("تنظیم زمان", 25f, primaryText, true, Gravity.CENTER))
         root.addView(label("ساعت، دقیقه و ثانیه را انتخاب کن", 13f, muted, false, Gravity.CENTER))
