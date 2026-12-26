@@ -246,20 +246,10 @@ class WorldClockActivity : Activity() {
             addView(root)
         }
 
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        header.addView(label("‹  بازگشت", 15f, gold, true).apply {
-            isClickable = true
-            setOnClickListener { finish() }
-        }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        header.addView(label("WORLD CLOCK", 13f, muted, true))
-        root.addView(header)
-
+        // No redundant back row or English page wordmark.
         root.addView(label("ساعت جهانی", 28f, ink, true).apply {
             gravity = Gravity.RIGHT
-            setPadding(0, dp(16), 0, dp(4))
+            setPadding(0, dp(8), 0, dp(4))
         })
         root.addView(label("زمان شهرهای دنیا، در یک نگاه", 13f, muted).apply {
             gravity = Gravity.RIGHT
