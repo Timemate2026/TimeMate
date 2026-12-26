@@ -6,6 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.LinearGradient
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
@@ -53,6 +55,57 @@ internal object TimeMateTheme {
             baseColor, radiusDp * context.resources.displayMetrics.density,
             context.resources.displayMetrics.density
         )
+    }
+
+
+    /** Gentle inset bevel for controls nested inside raised cards. */
+    fun applyInset(view: View, context: Context, radiusDp: Int = 12, baseColor: Int = field(context)) {
+        if (!isLight(context)) return
+        view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+        view.elevation = 0f
+        view.background = InsetNeumorphicDrawable(
+            baseColor, radiusDp * context.resources.displayMetrics.density,
+            context.resources.displayMetrics.density
+        )
+    }
+
+    private class InsetNeumorphicDrawable(
+        private val baseColor: Int,
+        private val radius: Float,
+        private val density: Float
+    ) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val rect = RectF()
+
+        override fun draw(canvas: Canvas) {
+            val inset = 2f * density
+            rect.set(bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.bottom - inset)
+            if (rect.width() <= 0f || rect.height() <= 0f) return
+            paint.style = Paint.Style.FILL
+            paint.shader = null
+            paint.color = baseColor
+            canvas.drawRoundRect(rect, radius, radius, paint)
+
+            // Darker inner bevel toward the upper-left, with a soft reflected highlight opposite it.
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 5f * density
+            paint.shader = LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                intArrayOf(Color.argb(78, 111, 101, 83), Color.argb(18, 111, 101, 83), Color.argb(105, 255, 255, 255)),
+                floatArrayOf(0f, 0.48f, 1f), Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(rect, radius, radius, paint)
+            paint.shader = null
+            paint.strokeWidth = density
+            paint.color = Color.argb(115, 224, 219, 207)
+            canvas.drawRoundRect(rect, radius, radius, paint)
+            paint.style = Paint.Style.FILL
+        }
+
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 
     private class NeumorphicSurfaceDrawable(
