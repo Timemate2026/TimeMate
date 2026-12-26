@@ -139,17 +139,21 @@ class MedicationReminderActivity : Activity() {
     private var editorSoundName: String = "پیش‌فرض"
     private var editorSoundButton: TextView? = null
     private val soundPickerRequest = 7301
-    private val bg = Color.rgb(12, 13, 16)
-    private val surface = Color.rgb(29, 34, 42)
-    private val gold = Color.rgb(244, 194, 92)
-    private val muted = Color.rgb(190, 199, 211)
-    private val fieldSurface = Color.rgb(43, 51, 62)
-    private val accentMint = Color.rgb(111, 218, 199)
+    private val isLightTheme get() = TimeMateTheme.isLight(this)
+    private val bg get() = TimeMateTheme.background(this)
+    private val surface get() = TimeMateTheme.surface(this)
+    private val gold get() = TimeMateTheme.gold(this)
+    private val muted get() = TimeMateTheme.muted(this)
+    private val fieldSurface get() = TimeMateTheme.field(this)
+    private val accentMint get() = TimeMateTheme.sage(this)
+    private val primaryText get() = TimeMateTheme.ink(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = bg
         window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = if (isLightTheme)
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         showList()
         requestNotificationPermissionIfNeeded()
