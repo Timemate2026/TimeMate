@@ -2,6 +2,11 @@ package com.timemate.app
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 
@@ -30,18 +35,59 @@ internal object TimeMateTheme {
     private fun color(context: Context, light: String, dark: String): Int =
         Color.parseColor(if (isLight(context)) light else dark)
 
+    /** Soft directional, two-sided neumorphic surface for the ivory theme. */
     fun raised(view: View, context: Context, radiusDp: Int = 18, elevationDp: Float = 5f) {
-        val density = context.resources.displayMetrics.density
-        view.background = GradientDrawable().apply {
-            setColor(surface(context))
-            cornerRadius = radiusDp * density
-            setStroke((density).toInt().coerceAtLeast(1), border(context))
-        }
-        if (isLight(context)) {
-            view.elevation = elevationDp * density
-            view.translationZ = 0f
-        } else {
+        applyRaised(view, context, radiusDp, surface(context))
+    }
+
+    fun applyRaised(view: View, context: Context, radiusDp: Int = 18, baseColor: Int = surface(context)) {
+        if (!isLight(context)) {
+            view.setLayerType(View.LAYER_TYPE_NONE, null)
             view.elevation = 0f
+            return
         }
+        view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+        view.elevation = 0f
+        view.translationZ = 0f
+        view.background = NeumorphicSurfaceDrawable(
+            baseColor, radiusDp * context.resources.displayMetrics.density,
+            context.resources.displayMetrics.density
+        )
+    }
+
+    private class NeumorphicSurfaceDrawable(
+        private val baseColor: Int,
+        private val radius: Float,
+        private val density: Float
+    ) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val rect = RectF()
+        override fun draw(canvas: Canvas) {
+            val inset = 9f * density
+            rect.set(bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.bottom - inset)
+            if (rect.width() <= 0f || rect.height() <= 0f) return
+            val blur = 7f * density
+            paint.style = Paint.Style.FILL
+            paint.color = Color.WHITE
+            paint.setShadowLayer(blur, -3f * density, -3f * density, Color.argb(220, 255, 255, 255))
+            canvas.drawRoundRect(rect, radius, radius, paint)
+            paint.clearShadowLayer()
+            paint.color = baseColor
+            paint.setShadowLayer(blur, 4f * density, 5f * density, Color.argb(105, 117, 108, 91))
+            canvas.drawRoundRect(rect, radius, radius, paint)
+            paint.clearShadowLayer()
+            paint.color = baseColor
+            canvas.drawRoundRect(rect, radius, radius, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = density
+            paint.color = borderColor()
+            canvas.drawRoundRect(rect, radius, radius, paint)
+            paint.style = Paint.Style.FILL
+        }
+        private fun borderColor() = Color.rgb(232, 228, 218)
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 }
