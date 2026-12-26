@@ -325,6 +325,7 @@ class MedicationReminderActivity : Activity() {
                 inputType = if (numeric) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 background = rounded(fieldSurface, 11)
+                TimeMateTheme.applyInset(this, this@MedicationReminderActivity, 11, fieldSurface)
             }
         }
         fun caption(value: String) { box.addView(text(value, 16f, gold, true, Gravity.START)); gap(box, 7) }
