@@ -478,39 +478,72 @@ class MedicationReminderActivity : Activity() {
         val dialog = AlertDialog.Builder(this)
             .setTitle(if (existing == null) "یادآور جدید" else "ویرایش یادآور")
             .setView(scroller)
-            .setNegativeButton("انصراف", null)
-            .setPositiveButton("ذخیره", null)
             .create()
-        dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-            dialog.window?.decorView?.setBackgroundColor(bg)
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(gold)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(accentMint)
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val name = nameInput.text.toString().trim()
-                val amount = intervalInput.text.toString().toIntOrNull()
-                val count = countInput.text.toString().toIntOrNull() ?: 0
-                val minutes = if (unitGroup.checkedRadioButtonId == hourRadio.id) (amount ?: 0) * 60 else (amount ?: 0)
-                if (name.isBlank()) { nameInput.error = "نام دارو را وارد کن"; return@setOnClickListener }
-                if (amount == null || minutes !in 1..10080) { intervalInput.error = "فاصله باید بین ۱ دقیقه تا ۷ روز باشد"; return@setOnClickListener }
-                if (endMode == 1 && count !in 1..10000) { countInput.error = "تعداد نوبت معتبر وارد کن"; return@setOnClickListener }
-                val start = Calendar.getInstance().apply {
-                    set(Calendar.HOUR_OF_DAY, startHour); set(Calendar.MINUTE, startMinute); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                    if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
-                }.timeInMillis
-                if (endMode == 2 && endAt < start) { Toast.makeText(this, "تاریخ پایان باید بعد از اولین یادآوری باشد", Toast.LENGTH_LONG).show(); return@setOnClickListener }
-                val id = existing?.id ?: java.util.UUID.randomUUID().toString()
-                val reminder = MedicationReminder(id, name, doseInput.text.toString().trim(), start, minutes, endMode, count, endAt, 0, true, gradualSwitch.isChecked, editorSoundUri, editorSoundName)
-                val current = MedicationReminderStore.all(this)
-                val index = current.indexOfFirst { it.id == id }
-                if (index >= 0) current[index] = reminder else current.add(reminder)
-                MedicationReminderStore.save(this, current)
-                if (!MedicationReminderStore.schedule(this, reminder)) requestExactAlarmPermission()
-                Toast.makeText(this, "یادآور ذخیره شد", Toast.LENGTH_SHORT).show()
-                dialog.dismiss()
-                showList()
-            }
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(8))
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
+        val saveButton = TextView(this).apply {
+            text = "ذخیره"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.create("sans-serif-bold", android.graphics.Typeface.NORMAL)
+            setTextColor(Color.rgb(34, 31, 25))
+            background = GradientDrawable().apply {
+                setColor(TimeMateTheme.gold(this@MedicationReminderActivity))
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), TimeMateTheme.gold(this@MedicationReminderActivity))
+            }
+            minHeight = dp(48)
+            isClickable = true
+            isFocusable = true
+        }
+        val cancelButton = TextView(this).apply {
+            text = "انصراف"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setTextColor(primaryText)
+            background = GradientDrawable().apply {
+                setColor(surface)
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), TimeMateTheme.border(this@MedicationReminderActivity))
+            }
+            minHeight = dp(48)
+            isClickable = true
+            isFocusable = true
+        }
+        footer.addView(cancelButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        footer.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+        footer.addView(saveButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        box.addView(footer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        saveButton.setOnClickListener {
+            val name = nameInput.text.toString().trim()
+            val amount = intervalInput.text.toString().toIntOrNull()
+            val count = countInput.text.toString().toIntOrNull() ?: 0
+            val minutes = if (unitGroup.checkedRadioButtonId == hourRadio.id) (amount ?: 0) * 60 else (amount ?: 0)
+            if (name.isBlank()) { nameInput.error = "نام دارو را وارد کن"; return@setOnClickListener }
+            if (amount == null || minutes !in 1..10080) { intervalInput.error = "فاصله باید بین ۱ دقیقه تا ۷ روز باشد"; return@setOnClickListener }
+            if (endMode == 1 && count !in 1..10000) { countInput.error = "تعداد نوبت معتبر وارد کن"; return@setOnClickListener }
+            val start = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, startHour); set(Calendar.MINUTE, startMinute); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+            }.timeInMillis
+            if (endMode == 2 && endAt < start) { Toast.makeText(this, "تاریخ پایان باید بعد از اولین یادآوری باشد", Toast.LENGTH_LONG).show(); return@setOnClickListener }
+            val id = existing?.id ?: java.util.UUID.randomUUID().toString()
+            val reminder = MedicationReminder(id, name, doseInput.text.toString().trim(), start, minutes, endMode, count, endAt, 0, true, gradualSwitch.isChecked, editorSoundUri, editorSoundName)
+            val current = MedicationReminderStore.all(this)
+            val index = current.indexOfFirst { it.id == id }
+            if (index >= 0) current[index] = reminder else current.add(reminder)
+            MedicationReminderStore.save(this, current)
+            if (!MedicationReminderStore.schedule(this, reminder)) requestExactAlarmPermission()
+            Toast.makeText(this, "یادآور ذخیره شد", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            showList()
+        }
+        cancelButton.setOnClickListener { dialog.dismiss() }
         dialog.show()
         LuxuryConfirmDialog.style(dialog, this)
     }
