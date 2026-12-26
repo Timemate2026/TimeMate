@@ -977,7 +977,7 @@ class MainActivity : Activity() {
         val gd = gregorian.get(java.util.Calendar.DAY_OF_MONTH)
         val (year, monthNumber, day) = gregorianToJalali(gy, gm, gd)
 
-        val weekdays = arrayOf("", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
+        val weekdays = arrayOf("", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه")
         val months = arrayOf(
             "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
             "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
