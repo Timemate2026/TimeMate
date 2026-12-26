@@ -308,6 +308,7 @@ class ReminderActivity : Activity() {
         fun field(hint: String, value: String = "") = EditText(this).apply {
             this.hint = hint; setText(value); textSize = 14f; setTextColor(primaryText); setHintTextColor(muted)
             setSingleLine(true); setPadding(dp(12), dp(10), dp(12), dp(10)); background = panel(Color.rgb(34, 35, 40), 11)
+            TimeMateTheme.applyInset(this, this@ReminderActivity, 11, fieldSurface)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         }
         caption("عنوان یادآور")
@@ -326,6 +327,7 @@ class ReminderActivity : Activity() {
         }
         dateButton.textSize = 18f
         dateButton.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        TimeMateTheme.applyInset(dateButton, this, 12, fieldSurface)
         box.addView(dateButton, LinearLayout.LayoutParams(-1, dp(58))); gap(box, 10)
         caption("ساعت")
         lateinit var timeButton: TextView
@@ -335,6 +337,7 @@ class ReminderActivity : Activity() {
         }
         timeButton.textSize = 22f
         timeButton.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        TimeMateTheme.applyInset(timeButton, this, 12, fieldSurface)
         box.addView(timeButton, LinearLayout.LayoutParams(-1, dp(60))); gap(box, 12)
         caption("تکرار")
         val group = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
