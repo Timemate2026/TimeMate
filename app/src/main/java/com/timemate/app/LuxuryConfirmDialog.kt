@@ -10,6 +10,68 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 internal object LuxuryConfirmDialog {
+    /** Apply the shared ivory/gold dialog skin to every standard Android dialog. Call after show(). */
+    fun style(dialog: AlertDialog, context: Context) {
+        val density = context.resources.displayMetrics.density
+        val light = TimeMateTheme.isLight(context)
+        val ink = TimeMateTheme.ink(context)
+        val muted = TimeMateTheme.muted(context)
+        val surface = TimeMateTheme.surface(context)
+        val border = TimeMateTheme.border(context)
+        fun dp(value: Int) = (value * density + 0.5f).toInt()
+        fun shape(fill: Int, stroke: Int, radius: Int = 12) = GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(1), stroke)
+        }
+        val window = dialog.window
+        window?.setBackgroundDrawable(GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            if (light) intArrayOf(Color.rgb(255, 255, 252), Color.rgb(245, 242, 234))
+            else intArrayOf(Color.rgb(38, 38, 42), Color.rgb(22, 23, 27))
+        ).apply {
+            cornerRadius = dp(22).toFloat()
+            setStroke(dp(1), if (light) border else Color.rgb(111, 91, 60))
+        })
+        window?.setDimAmount(0.62f)
+        window?.setLayout(
+            (context.resources.displayMetrics.widthPixels - dp(40)).coerceAtMost(dp(560)),
+            android.view.WindowManager.LayoutParams.WRAP_CONTENT
+        )
+        dialog.findViewById<TextView>(android.R.id.alertTitle)?.apply {
+            setTextColor(ink)
+            textSize = 18f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(dp(20), dp(14), dp(20), dp(6))
+        }
+        dialog.findViewById<TextView>(android.R.id.message)?.apply {
+            setTextColor(muted)
+            textSize = 14f
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
+            setTextColor(if (light) Color.rgb(37, 36, 31) else Color.rgb(27, 26, 23))
+            textSize = 14f
+            typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL)
+            background = shape(TimeMateTheme.gold(context), TimeMateTheme.gold(context))
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            minHeight = dp(42)
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
+            setTextColor(ink)
+            textSize = 14f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            background = shape(surface, border)
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            minHeight = dp(42)
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.apply {
+            setTextColor(TimeMateTheme.sage(context))
+            textSize = 14f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+    }
+
     fun show(
         context: Context,
         title: String,

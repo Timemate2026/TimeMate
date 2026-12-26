@@ -147,6 +147,7 @@ object TimeMateCalendarUi {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply { setTextColor(TimeMateTheme.sage(context)); textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
         }
         dialog.show()
+        LuxuryConfirmDialog.style(dialog, context)
     }
 
     fun weekdayLabels(context: Context): List<String> = if (isEnglish(context)) enWeekdays.toList() else faWeekdays.toList()

@@ -546,6 +546,7 @@ class MainActivity : Activity() {
         panel.addView(scroll, LinearLayout.LayoutParams(-1, dp(390)))
         dialog.setOnDismissListener { stopMusicPreview() }
         dialog.show()
+        LuxuryConfirmDialog.style(dialog, this)
     }
 
     private fun showAlarmScreen() {
@@ -886,7 +887,7 @@ class MainActivity : Activity() {
         }
         soundButton = actionButton("♫   $soundName     تغییر صدا", Color.rgb(43, 43, 47), gold) {
             val choices = arrayOf("♪  آهنگ‌های داخلی TimeMate", "▣  انتخاب آهنگ از گوشی", "◉  صدای پیش‌فرض گوشی", "خاموش")
-            AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
+            val dialog = AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
                 .setItems(choices) { dialog, which ->
                     when (which) {
                         0 -> showBuiltInMusicPicker { selected ->
@@ -906,7 +907,9 @@ class MainActivity : Activity() {
                         3 -> { soundName = "بی‌صدا"; editingAlarmSoundUri = ""; refreshAlarmSoundButton() }
                     }
                     dialog.dismiss()
-                }.show()
+                }.create()
+            dialog.show()
+            LuxuryConfirmDialog.style(dialog, this)
         }
         alarmSoundButton = soundButton
         soundCard.addView(soundButton, LinearLayout.LayoutParams(-1, dp(46)))

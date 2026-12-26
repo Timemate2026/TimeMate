@@ -361,7 +361,7 @@ class MedicationReminderActivity : Activity() {
         caption("صدای آلارم")
         editorSoundButton = action("♫  $editorSoundName   تغییر صدا", Color.rgb(43, 43, 47), gold) {
             val choices = arrayOf("♪  آهنگ‌های داخلی TimeMate", "▣  انتخاب آهنگ از گوشی", "◉  صدای پیش‌فرض گوشی", "خاموش")
-            AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
+            val dialog = AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
                 .setItems(choices) { dialog, which ->
                     when (which) {
                         0 -> showMedicationBuiltInMusicPicker { selectedName ->
@@ -381,7 +381,9 @@ class MedicationReminderActivity : Activity() {
                         3 -> { editorSoundName = "بی‌صدا"; editorSoundUri = ""; editorSoundButton?.text = "♫  بی‌صدا   تغییر صدا" }
                     }
                     dialog.dismiss()
-                }.show()
+                }.create()
+            dialog.show()
+            LuxuryConfirmDialog.style(dialog, this)
         }
         editorSoundButton?.text = "♫  $editorSoundName   تغییر صدا"
         editorSoundButton?.textSize = 17f
@@ -510,6 +512,7 @@ class MedicationReminderActivity : Activity() {
             }
         }
         dialog.show()
+        LuxuryConfirmDialog.style(dialog, this)
     }
 
     private fun showMedicationBuiltInMusicPicker(onSelected: (String) -> Unit) {
@@ -567,6 +570,7 @@ class MedicationReminderActivity : Activity() {
         panel.addView(scroll, LinearLayout.LayoutParams(-1, dp(390)))
         dialog.setOnDismissListener { stopPreview() }
         dialog.show()
+        LuxuryConfirmDialog.style(dialog, this)
     }
 
     private fun requestNotificationPermissionIfNeeded() {

@@ -416,6 +416,7 @@ class ReminderActivity : Activity() {
             })
         }
         dialog.show()
+        LuxuryConfirmDialog.style(dialog, this)
     }
     private fun requestExactPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
