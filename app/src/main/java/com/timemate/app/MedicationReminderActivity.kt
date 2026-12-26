@@ -450,13 +450,25 @@ class MedicationReminderActivity : Activity() {
         box.addView(endOptions, match())
 
         fun updateEndOptionCards() {
+            // These controls are deliberately kept mutually exclusive, just like a single radio group.
+            forever.isChecked = endMode == 0
+            countOption.isChecked = endMode == 1
+            dateOption.isChecked = endMode == 2
             countCard.visibility = if (endMode == 1) View.VISIBLE else View.GONE
             dateCard.visibility = if (endMode == 2) View.VISIBLE else View.GONE
         }
-        when (endMode) { 1 -> countOption.isChecked = true; 2 -> dateOption.isChecked = true; else -> forever.isChecked = true }
-        forever.setOnClickListener { endMode = 0; updateEndOptionCards() }
-        countOption.setOnClickListener { endMode = 1; updateEndOptionCards() }
-        dateOption.setOnClickListener { endMode = 2; updateEndOptionCards() }
+        forever.setOnClickListener {
+            endMode = 0
+            updateEndOptionCards()
+        }
+        countOption.setOnClickListener {
+            endMode = 1
+            updateEndOptionCards()
+        }
+        dateOption.setOnClickListener {
+            endMode = 2
+            updateEndOptionCards()
+        }
         updateEndOptionCards()
         gap(box, 10)
         box.addView(text("زمان‌بندی فقط یادآور است و جایگزین دستور پزشک یا داروساز نیست.", 10f, muted, false, Gravity.START))
