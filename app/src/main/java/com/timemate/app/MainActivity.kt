@@ -532,7 +532,7 @@ class MainActivity : Activity() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            setBackgroundColor(pageBackground)
+            setBackgroundColor(if (isLightTheme) pageBackground else Color.rgb(20, 22, 27))
         }
         panel.addView(label("موسیقی دلخواهت را انتخاب کن", 19f, primaryText, true, Gravity.CENTER))
         panel.addView(label("قبل از ذخیره، هر آهنگ را گوش کن", 12f, muted, false, Gravity.CENTER))
@@ -544,14 +544,14 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(9), dp(12), dp(9))
-                background = rounded(surface, 16)
+                background = rounded(if (isLightTheme) surface else Color.rgb(31, 33, 39), 16)
             }
             val name = column()
             name.addView(label("♫", 18f, gold, true, Gravity.START))
             name.addView(label(title, 13f, primaryText, true, Gravity.START))
             row.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
             lateinit var play: TextView
-            play = actionButton("▶  پخش", Color.rgb(48, 41, 29), gold) {
+            play = actionButton("▶  پخش", if (isLightTheme) Color.rgb(48, 41, 29) else Color.rgb(55, 48, 36), if (isLightTheme) gold else Color.rgb(255, 220, 150)) {
                 if (musicPreviewPlayer != null && musicPreviewButton === play) {
                     stopMusicPreview()
                 } else {
@@ -571,7 +571,7 @@ class MainActivity : Activity() {
                 }
             }
             row.addView(play, LinearLayout.LayoutParams(dp(104), dp(42)))
-            val choose = actionButton("انتخاب", Color.rgb(55, 48, 35), gold) {
+            val choose = actionButton("انتخاب", if (isLightTheme) Color.rgb(55, 48, 35) else Color.rgb(65, 55, 39), if (isLightTheme) gold else Color.rgb(255, 225, 165)) {
                 stopMusicPreview()
                 onSelected(resourceName)
                 dialog.dismiss()
@@ -609,14 +609,8 @@ class MainActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setBackgroundColor(pageBackground)
         }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(label("‹  بازگشت", 15f, gold, true, Gravity.START).apply {
-            isClickable = true
-            setOnClickListener { returnToHome() }
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(label("TIMEMATE", 14f, muted, true, Gravity.END))
-        root.addView(header)
-        addGap(root, 28)
+        // Subscreens use the system back gesture; no in-page app/back header.
+        addGap(root, 8)
         val activeCount = alarmItems.count { it.enabled }
         val titleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -857,14 +851,8 @@ class MainActivity : Activity() {
             setBackgroundColor(pageBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(label("‹  بازگشت", 15f, gold, true, Gravity.START).apply {
-            isClickable = true
-            setOnClickListener { showAlarmScreen() }
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(label("TIMEMATE", 13f, muted, true, Gravity.END))
-        root.addView(header)
-        addGap(root, 22)
+        // Keep the editor focused on its content; system back handles navigation.
+        addGap(root, 8)
         root.addView(label(if (existing == null) "آلارم جدید" else "ویرایش آلارم", 27f, primaryText, true, Gravity.START))
         root.addView(label("جزئیات بیدارباش خودت را تنظیم کن", 13f, muted, false, Gravity.START))
         addGap(root, 22)
