@@ -107,6 +107,7 @@ object TimeMateCalendarUi {
             col.addView(label(title, 12f, accent, true), LinearLayout.LayoutParams(-1, dp(context, 28)))
             fun arrow(symbol: String, delta: Int): TextView = label(symbol, 25f, accent, true).apply {
                 background = GradientDrawable().apply { setColor(if (light) Color.rgb(246, 243, 236) else Color.rgb(220, 232, 238)); cornerRadius = dp(context, 10).toFloat() }
+                if (light) TimeMateTheme.applyInset(this, context, 10, Color.rgb(246, 243, 236))
                 isClickable = true; isFocusable = true
                 setOnClickListener { change(delta); update() }
             }
