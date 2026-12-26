@@ -191,10 +191,6 @@ class MedicationReminderActivity : Activity() {
             setPadding(dp(20), dp(20), dp(20), dp(28))
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(text("‹  بازگشت", 15f, gold, true, Gravity.START).apply {
-            isClickable = true
-            setOnClickListener { finish() }
-        }, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(text("TIMEMATE", 13f, muted, true, Gravity.END))
         root.addView(header)
         gap(root, 25)
@@ -392,30 +388,42 @@ class MedicationReminderActivity : Activity() {
         box.addView(editorSoundButton, LinearLayout.LayoutParams(-1, dp(60)))
         box.addView(text("از آهنگ‌های داخلی، فایل‌های گوشی یا صدای پیش‌فرض انتخاب کن.", 12f, muted, false, Gravity.START))
         gap(box, 10)
-        caption("افزایش تدریجی صدای آلارم")
+        val gradualCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            background = rounded(surface, 15)
+            TimeMateTheme.applyRaised(this, this@MedicationReminderActivity, 15, surface)
+        }
+        gradualCard.addView(text("افزایش تدریجی صدای آلارم", 15f, gold, true, Gravity.START))
         val gradualSwitch = Switch(this).apply {
             text = "صدا طی ۳۰ ثانیه به‌تدریج زیاد شود"
             setTextColor(primaryText)
             buttonTintList = android.content.res.ColorStateList.valueOf(accentMint)
             isChecked = existing?.gradual ?: true
+            textSize = 15f
         }
-        gradualSwitch.textSize = 16f
-        box.addView(gradualSwitch, LinearLayout.LayoutParams(-1, dp(54)))
-        gap(box, 14)
+        gradualCard.addView(gradualSwitch, LinearLayout.LayoutParams(-1, dp(54)))
+        box.addView(gradualCard, match())
+        gap(box, 16)
 
         caption("شرط پایان یادآور")
-        val endGroup = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        val endOptions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val forever = RadioButton(this).apply { text = "تا وقتی خودم غیرفعالش کنم"; setTextColor(primaryText); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
         val countOption = RadioButton(this).apply { text = "پس از تعداد مشخصی نوبت"; setTextColor(primaryText); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
         val dateOption = RadioButton(this).apply { text = "در تاریخ مشخص"; setTextColor(primaryText); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
-        endGroup.addView(forever); endGroup.addView(countOption); endGroup.addView(dateOption)
-        endGroup.check(when (endMode) { 1 -> countOption.id; 2 -> dateOption.id; else -> forever.id })
-        endGroup.setOnCheckedChangeListener { _, checked ->
-            endMode = when (checked) { countOption.id -> 1; dateOption.id -> 2; else -> 0 }
+
+        fun optionCard(): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(13), dp(10), dp(13), dp(10))
+            background = rounded(surface, 14)
+            TimeMateTheme.applyRaised(this, this@MedicationReminderActivity, 14, surface)
         }
-        box.addView(endGroup)
+
         val countInput = field("تعداد کل نوبت‌ها", (existing?.endCount?.takeIf { it > 0 } ?: 10).toString(), true)
-        box.addView(countInput, match()); gap(box, 8)
+        val countCard = optionCard().apply {
+            addView(text("تعداد کل نوبت‌ها", 13f, muted, true, Gravity.START))
+            addView(countInput, match())
+        }
         lateinit var dateButton: TextView
         dateButton = action(if (TimeMateCalendarUi.isEnglish(this)) "Choose end date" else "انتخاب تاریخ پایان", Color.rgb(43, 43, 47), gold) {
             TimeMateCalendarUi.show(this, selectedEndDate.timeInMillis) { chosen ->
@@ -429,7 +437,27 @@ class MedicationReminderActivity : Activity() {
         }
         dateButton.text = TimeMateCalendarUi.formatDate(this, endAt)
         dateButton.textSize = 19f
-        box.addView(dateButton, LinearLayout.LayoutParams(-1, dp(60)))
+        val dateCard = optionCard().apply {
+            addView(text("تاریخ پایان", 13f, muted, true, Gravity.START))
+            addView(dateButton, LinearLayout.LayoutParams(-1, dp(58)))
+        }
+
+        endOptions.addView(forever)
+        endOptions.addView(countOption)
+        endOptions.addView(countCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2); bottomMargin = dp(7) })
+        endOptions.addView(dateOption)
+        endOptions.addView(dateCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        box.addView(endOptions, match())
+
+        fun updateEndOptionCards() {
+            countCard.visibility = if (endMode == 1) View.VISIBLE else View.GONE
+            dateCard.visibility = if (endMode == 2) View.VISIBLE else View.GONE
+        }
+        when (endMode) { 1 -> countOption.isChecked = true; 2 -> dateOption.isChecked = true; else -> forever.isChecked = true }
+        forever.setOnClickListener { endMode = 0; updateEndOptionCards() }
+        countOption.setOnClickListener { endMode = 1; updateEndOptionCards() }
+        dateOption.setOnClickListener { endMode = 2; updateEndOptionCards() }
+        updateEndOptionCards()
         gap(box, 10)
         box.addView(text("زمان‌بندی فقط یادآور است و جایگزین دستور پزشک یا داروساز نیست.", 10f, muted, false, Gravity.START))
 
