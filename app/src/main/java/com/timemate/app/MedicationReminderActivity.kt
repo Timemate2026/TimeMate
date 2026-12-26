@@ -188,7 +188,7 @@ class MedicationReminderActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(20), dp(20), dp(20), dp(28))
+            setPadding(dp(20), dp(36), dp(20), dp(28))
         }
         // Keep this screen focused on its content; the app wordmark is shown on the home screen.
         gap(root, 8)
@@ -357,7 +357,7 @@ class MedicationReminderActivity : Activity() {
         box.addView(startButton, LinearLayout.LayoutParams(-1, dp(62))); gap(box, 16)
 
         caption("صدای آلارم")
-        editorSoundButton = action("♫  $editorSoundName   تغییر صدا", Color.rgb(43, 43, 47), gold) {
+        editorSoundButton = action("♫  $editorSoundName   تغییر صدا", if (isLightTheme) Color.rgb(43, 43, 47) else Color.rgb(70, 77, 88), if (isLightTheme) gold else Color.rgb(255, 224, 160)) {
             val choices = arrayOf("♪  آهنگ‌های داخلی TimeMate", "▣  انتخاب آهنگ از گوشی", "◉  صدای پیش‌فرض گوشی", "خاموش")
             val dialog = AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
                 .setItems(choices) { dialog, which ->
