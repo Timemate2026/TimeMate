@@ -208,7 +208,7 @@ class MedicationReminderActivity : Activity() {
         root.addView(info, match())
         gap(root, 22)
 
-        root.addView(text("یادآورهای ثبت‌شده", 17f, Color.WHITE, true, Gravity.START))
+        root.addView(text("یادآورهای ثبت‌شده", 17f, primaryText, true, Gravity.START))
         gap(root, 10)
         if (items.isEmpty()) {
             val empty = LinearLayout(this).apply {
@@ -218,7 +218,7 @@ class MedicationReminderActivity : Activity() {
                 background = rounded(surface, 18)
             }
             empty.addView(text("💊", 38f, gold, true, Gravity.CENTER))
-            empty.addView(text("هنوز یادآور دارویی نداری", 15f, Color.WHITE, true, Gravity.CENTER))
+            empty.addView(text("هنوز یادآور دارویی نداری", 15f, primaryText, true, Gravity.CENTER))
             empty.addView(text("با دکمه زیر اولین یادآور را بساز.", 11f, muted, false, Gravity.CENTER))
             root.addView(empty, match())
         } else {
@@ -230,7 +230,7 @@ class MedicationReminderActivity : Activity() {
                 }
                 val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                titleBox.addView(text(item.name, 16f, Color.WHITE, true, Gravity.START))
+                titleBox.addView(text(item.name, 16f, primaryText, true, Gravity.START))
                 if (item.dose.isNotBlank()) titleBox.addView(text("مقدار ثبت‌شده: ${item.dose}", 11f, muted, false, Gravity.START))
                 top.addView(titleBox, LinearLayout.LayoutParams(0, -2, 1f))
                 val toggle = Switch(this).apply {
@@ -312,7 +312,7 @@ class MedicationReminderActivity : Activity() {
                 setText(value)
                 textSize = 18f
                 minHeight = dp(58)
-                setTextColor(Color.WHITE)
+                setTextColor(primaryText)
                 setHintTextColor(muted)
                 setSingleLine(true)
                 inputType = if (numeric) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT
@@ -331,8 +331,8 @@ class MedicationReminderActivity : Activity() {
         val intervalInput = field("عدد فاصله", (existing?.intervalMinutes?.let { if (it % 60 == 0) (it / 60).toString() else it.toString() } ?: "8"), true)
         box.addView(intervalInput, match())
         val unitGroup = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-        val minuteRadio = RadioButton(this).apply { text = "دقیقه"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
-        val hourRadio = RadioButton(this).apply { text = "ساعت"; setTextColor(Color.WHITE); id = View.generateViewId() }
+        val minuteRadio = RadioButton(this).apply { text = "دقیقه"; setTextColor(primaryText); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
+        val hourRadio = RadioButton(this).apply { text = "ساعت"; setTextColor(primaryText); id = View.generateViewId() }
         unitGroup.addView(minuteRadio); unitGroup.addView(hourRadio)
         val initiallyHours = existing == null || existing.intervalMinutes % 60 == 0
         unitGroup.check(if (initiallyHours) hourRadio.id else minuteRadio.id)
@@ -387,7 +387,7 @@ class MedicationReminderActivity : Activity() {
         caption("افزایش تدریجی صدای آلارم")
         val gradualSwitch = Switch(this).apply {
             text = "صدا طی ۳۰ ثانیه به‌تدریج زیاد شود"
-            setTextColor(Color.WHITE)
+            setTextColor(primaryText)
             buttonTintList = android.content.res.ColorStateList.valueOf(accentMint)
             isChecked = existing?.gradual ?: true
         }
@@ -397,9 +397,9 @@ class MedicationReminderActivity : Activity() {
 
         caption("شرط پایان یادآور")
         val endGroup = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        val forever = RadioButton(this).apply { text = "تا وقتی خودم غیرفعالش کنم"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
-        val countOption = RadioButton(this).apply { text = "پس از تعداد مشخصی نوبت"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
-        val dateOption = RadioButton(this).apply { text = "در تاریخ مشخص"; setTextColor(Color.WHITE); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
+        val forever = RadioButton(this).apply { text = "تا وقتی خودم غیرفعالش کنم"; setTextColor(primaryText); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
+        val countOption = RadioButton(this).apply { text = "پس از تعداد مشخصی نوبت"; setTextColor(primaryText); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
+        val dateOption = RadioButton(this).apply { text = "در تاریخ مشخص"; setTextColor(primaryText); buttonTintList = android.content.res.ColorStateList.valueOf(accentMint); id = View.generateViewId() }
         endGroup.addView(forever); endGroup.addView(countOption); endGroup.addView(dateOption)
         endGroup.check(when (endMode) { 1 -> countOption.id; 2 -> dateOption.id; else -> forever.id })
         endGroup.setOnCheckedChangeListener { _, checked ->
@@ -485,7 +485,7 @@ class MedicationReminderActivity : Activity() {
             "welcome_to_christmas" to "Welcome to Christmas"
         )
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(12)); setBackgroundColor(bg) }
-        panel.addView(text("موسیقی دلخواهت را انتخاب کن", 19f, Color.WHITE, true, Gravity.CENTER))
+        panel.addView(text("موسیقی دلخواهت را انتخاب کن", 19f, primaryText, true, Gravity.CENTER))
         panel.addView(text("قبل از انتخاب، هر آهنگ را گوش کن", 14f, muted, false, Gravity.CENTER))
         val scroll = ScrollView(this)
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -495,7 +495,7 @@ class MedicationReminderActivity : Activity() {
         val dialog = AlertDialog.Builder(this).setView(panel).setNegativeButton("بستن", null).create()
         tracks.forEach { (resourceName, title) ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(8)); background = rounded(surface, 14) }
-            row.addView(text(title, 13f, Color.WHITE, true, Gravity.START), LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(text(title, 13f, primaryText, true, Gravity.START), LinearLayout.LayoutParams(0, -2, 1f))
             lateinit var play: TextView
             play = action("▶  پخش", Color.rgb(48, 41, 29), gold) {
                 if (playingButton === play) stopPreview() else {
@@ -613,7 +613,7 @@ class MedicationRingingActivity : Activity() {
         root.addView(TextView(this).apply { text = "MEDICATION REMINDER"; textSize = 10f; letterSpacing = 0.18f; gravity = Gravity.CENTER; setTextColor(muted); setPadding(0, dp(38), 0, dp(8)) }, LinearLayout.LayoutParams(-1, -2))
         root.addView(TextView(this).apply { text = "✚"; textSize = 38f; gravity = Gravity.CENTER; setTextColor(mint); background = GradientDrawable().apply { setColor(Color.rgb(23, 58, 59)); cornerRadius = dp(32).toFloat(); setStroke(dp(1), Color.rgb(69, 132, 119)) } }, LinearLayout.LayoutParams(dp(88), dp(88)).apply { topMargin = dp(8); bottomMargin = dp(25) })
         root.addView(TextView(this).apply { text = "زمان یادآوری دارو"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(muted) }, LinearLayout.LayoutParams(-1, -2))
-        root.addView(TextView(this).apply { text = item.name; textSize = 30f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL); setPadding(0, dp(12), 0, dp(8)) }, LinearLayout.LayoutParams(-1, -2))
+        root.addView(TextView(this).apply { text = item.name; textSize = 30f; gravity = Gravity.CENTER; setTextColor(primaryText); typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL); setPadding(0, dp(12), 0, dp(8)) }, LinearLayout.LayoutParams(-1, -2))
         if (item.dose.isNotBlank()) root.addView(TextView(this).apply { text = item.dose; textSize = 17f; gravity = Gravity.CENTER; setTextColor(gold); setPadding(0, 0, 0, dp(8)) }, LinearLayout.LayoutParams(-1, -2))
         val intervalLabel = if (item.intervalMinutes % 60 == 0) "تکرار هر " + (item.intervalMinutes / 60) + " ساعت" else "تکرار هر " + item.intervalMinutes + " دقیقه"
         root.addView(TextView(this).apply { text = intervalLabel; textSize = 13f; gravity = Gravity.CENTER; setTextColor(muted); setPadding(0, dp(4), 0, dp(22)) }, LinearLayout.LayoutParams(-1, -2))
