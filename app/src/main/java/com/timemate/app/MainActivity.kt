@@ -120,10 +120,12 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         isEnglishHome = TimeMateCalendarUi.isEnglish(this)
-        window.statusBarColor = pageBackground
+        window.statusBarColor = if (isLightTheme) Color.TRANSPARENT else pageBackground
         window.navigationBarColor = pageBackground
         window.decorView.systemUiVisibility = if (isLightTheme)
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
 
         val scroll = ScrollView(this).apply {
@@ -135,6 +137,13 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        // Keep the entire home layout below the real status-bar/camera cutout area.
+        if (isLightTheme) {
+            scroll.setOnApplyWindowInsetsListener { _, insets ->
+                root.setPadding(dp(18), dp(12) + insets.systemWindowInsetTop, dp(18), dp(12))
+                insets
+            }
         }
 
         // Header
@@ -311,6 +320,23 @@ class MainActivity : Activity() {
         scroll.addView(root)
         homeScreen = scroll
         setContentView(scroll)
+        if (isLightTheme) {
+            // A restrained charcoal fade sits only behind the status icons and fades into ivory.
+            val statusBarHeight = resources.getIdentifier("status_bar_height", "dimen", "android")
+                .let { if (it > 0) resources.getDimensionPixelSize(it) else dp(24) }
+            val statusFade = View(this).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(Color.argb(118, 0, 0, 0), Color.argb(0, 0, 0, 0))
+                )
+                isClickable = false
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            (window.decorView as FrameLayout).addView(
+                statusFade,
+                FrameLayout.LayoutParams(-1, statusBarHeight + dp(18), Gravity.TOP)
+            )
+        }
         clockHandler.post(clockTick)
         updateHomeBadges()
         requestNotificationPermissionIfNeeded()
