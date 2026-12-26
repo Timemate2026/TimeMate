@@ -133,7 +133,7 @@ class MainActivity : Activity() {
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(22), dp(22), dp(24))
+            setPadding(dp(18), dp(12), dp(18), dp(12))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
@@ -177,42 +177,27 @@ class MainActivity : Activity() {
         }
         header.addView(themeToggleView, LinearLayout.LayoutParams(dp(44), dp(44)))
         root.addView(header)
-        addGap(root, 26)
+        addGap(root, 10)
 
-        // Greeting
-        root.addView(label("سلام، خوش اومدی 👋", 21f, primaryText, true, Gravity.START))
-        root.addView(label("امروز رو با آرامش و تمرکز شروع کن.", 13f, muted, false, Gravity.START))
-        addGap(root, 18)
+        // Compact, frameless home clock and calendar
+        root.addView(label("سلام، خوش اومدی 👋", 19f, primaryText, true, Gravity.START))
+        root.addView(label("امروز رو با آرامش و تمرکز شروع کن.", 12f, muted, false, Gravity.START))
+        addGap(root, 8)
 
-
-        // Unified luxury clock and calendar card
-        val clockCard = column().apply {
-            setPadding(dp(16), dp(12), dp(16), dp(11))
-            setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 24))
-            if (isLightTheme) elevation = dp(7).toFloat()
+        val clockSection = column().apply {
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 0)
         }
-        clockCard.addView(label("زمانِ تو", 13f, gold, true, Gravity.CENTER))
-        clockView = label("--:--", 46f, primaryText, true, Gravity.CENTER)
-        clockCard.addView(clockView)
-        clockCard.addView(label("هر لحظه، فرصتی تازه است", 11f, Color.rgb(205, 198, 185), false, Gravity.CENTER))
-        addGap(clockCard, 6)
-        val goldDivider = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.TRANSPARENT, Color.rgb(218, 181, 108), Color.rgb(255, 230, 177), Color.rgb(218, 181, 108), Color.TRANSPARENT))
-        }
-        clockCard.addView(goldDivider, LinearLayout.LayoutParams(-1, dp(2)).apply {
-            leftMargin = dp(12); rightMargin = dp(12)
-        })
-        addGap(clockCard, 5)
+        clockView = label("--:--", 34f, primaryText, true, Gravity.CENTER)
+        clockSection.addView(clockView)
         val datePanel = column().apply {
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(2), dp(8), dp(2))
+            setPadding(dp(4), 0, dp(4), 0)
             cameraDistance = dp(1800).toFloat()
         }
-        datePanel.addView(label(if (isEnglishHome) "DATE" else "تاریخ", 11f, gold, true, Gravity.CENTER))
-        dateView = label(homeDateText(), 16f, primaryText, true, Gravity.CENTER)
+        dateView = label(homeDateText(), 13f, gold, true, Gravity.CENTER)
         datePanel.addView(dateView)
-        datePanel.addView(label(if (isEnglishHome) "Swipe to switch calendar" else "برای تغییر تقویم، به چپ یا راست بکش", 10f, muted, false, Gravity.CENTER))
+        datePanel.addView(label(if (isEnglishHome) "Swipe to switch calendar" else "برای تغییر تقویم، به چپ یا راست بکش", 9f, muted, false, Gravity.CENTER))
         var datePanelAnimating = false
         val swipeDetector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: android.view.MotionEvent): Boolean = true
@@ -243,15 +228,23 @@ class MainActivity : Activity() {
             }
         })
         datePanel.setOnTouchListener { _, event -> swipeDetector.onTouchEvent(event); true }
-        clockCard.addView(datePanel, matchWrap())
-        root.addView(clockCard, matchWrap())
-        addGap(root, 12)
+        clockSection.addView(datePanel, matchWrap())
+        root.addView(clockSection, matchWrap())
+        val clockSeparator = View(this).apply {
+            setBackgroundColor(if (isLightTheme) Color.rgb(220, 211, 194) else Color.rgb(91, 75, 49))
+        }
+        root.addView(clockSeparator, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(7)
+            bottomMargin = dp(9)
+            leftMargin = dp(4)
+            rightMargin = dp(4)
+        })
 
         // Yoozi welcome panel temporarily removed; reserved for a future redesign.
 
         root.addView(label("دسترسی سریع", 18f, primaryText, true, Gravity.START))
         root.addView(label("ابزارهایی برای نظم دادن به زمانت", 12f, muted, false, Gravity.START))
-        addGap(root, 12)
+        addGap(root, 7)
 
         // Feature tiles with live active-item badges
         val rowOne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
