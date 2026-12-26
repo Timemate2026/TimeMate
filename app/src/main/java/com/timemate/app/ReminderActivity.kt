@@ -247,20 +247,20 @@ class ReminderActivity : Activity() {
         root.addView(header); gap(root, 22)
         root.addView(text("یادآورها", 28f, primaryText, true))
         root.addView(text("کارهای مهمت را به موقع به خاطر بسپار.", 12f, muted)); gap(root, 16)
-        val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(if (isLightTheme) surface else Color.rgb(28, 54, 55)); if (isLightTheme) elevation = dp(4).toFloat() }
+        val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(if (isLightTheme) surface else Color.rgb(28, 54, 55)); TimeMateTheme.applyRaised(this, this@ReminderActivity, 18, surface) }
         info.addView(text("✦  زمانت را هوشمندانه مدیریت کن", 14f, mint, true))
         info.addView(text("برای یادآوری کارها، قرارها و برنامه‌های روزانه؛ حتی وقتی TimeMate بسته است.", 12f, primaryText))
         root.addView(info); gap(root, 20)
         root.addView(text("یادآورهای ثبت‌شده", 17f, primaryText, true)); gap(root, 10)
         val items = ReminderStore.all(this).sortedBy { if (it.enabled) ReminderStore.nextAt(it) else Long.MAX_VALUE }
         if (items.isEmpty()) {
-            val empty = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(18), dp(28), dp(18), dp(28)); background = panel(surface, 18); if (isLightTheme) elevation = dp(4).toFloat() }
+            val empty = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(18), dp(28), dp(18), dp(28)); background = panel(surface, 18); TimeMateTheme.applyRaised(this, this@ReminderActivity, 18, surface) }
             empty.addView(text("◷", 38f, gold, true).apply { gravity = Gravity.CENTER })
             empty.addView(text("هنوز یادآوری ثبت نکرده‌ای", 15f, primaryText, true).apply { gravity = Gravity.CENTER })
             empty.addView(text("اولین یادآورت را با دکمه زیر بساز.", 11f, muted).apply { gravity = Gravity.CENTER })
             root.addView(empty)
         } else items.forEach { item ->
-            val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(surface, 17); if (isLightTheme) elevation = dp(4).toFloat() }
+            val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(surface, 17); TimeMateTheme.applyRaised(this, this@ReminderActivity, 17, surface) }
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             titleBox.addView(text(item.title, 16f, primaryText, true))
@@ -317,7 +317,7 @@ class ReminderActivity : Activity() {
         box.addView(note, LinearLayout.LayoutParams(-1, dp(48))); gap(box, 12)
         caption(if (TimeMateCalendarUi.isEnglish(this)) "Date" else "تاریخ")
         lateinit var dateButton: TextView
-        dateButton = button(TimeMateCalendarUi.formatDate(this, selected.timeInMillis), Color.rgb(35, 67, 78), Color.rgb(157, 229, 220)) {
+        dateButton = button(TimeMateCalendarUi.formatDate(this, selected.timeInMillis), if (isLightTheme) fieldSurface else Color.rgb(35, 67, 78), if (isLightTheme) primaryText else Color.rgb(157, 229, 220)) {
             TimeMateCalendarUi.show(this, selected.timeInMillis) { chosen ->
                 selected.timeInMillis = chosen
                 dateButton.text = TimeMateCalendarUi.formatDate(this, selected.timeInMillis)
@@ -328,7 +328,7 @@ class ReminderActivity : Activity() {
         box.addView(dateButton, LinearLayout.LayoutParams(-1, dp(58))); gap(box, 10)
         caption("ساعت")
         lateinit var timeButton: TextView
-        timeButton = button(String.format(Locale.US, "%02d:%02d", selected.get(Calendar.HOUR_OF_DAY), selected.get(Calendar.MINUTE)), Color.rgb(58, 48, 82), Color.rgb(211, 190, 255)) {
+        timeButton = button(String.format(Locale.US, "%02d:%02d", selected.get(Calendar.HOUR_OF_DAY), selected.get(Calendar.MINUTE)), if (isLightTheme) fieldSurface else Color.rgb(58, 48, 82), if (isLightTheme) primaryText else Color.rgb(211, 190, 255)) {
             TimePickerDialog(this, { _, h, m -> selected.set(Calendar.HOUR_OF_DAY, h); selected.set(Calendar.MINUTE, m); timeButton.text = String.format(Locale.US, "%02d:%02d", h, m) },
                 selected.get(Calendar.HOUR_OF_DAY), selected.get(Calendar.MINUTE), true).show()
         }
