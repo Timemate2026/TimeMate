@@ -50,14 +50,17 @@ class MainActivity : Activity() {
     private var alarmScreenOpen = false
     private var alarmEditorOpen = false
     private var fullScreenPromptShown = false
-    private val gold = Color.rgb(218, 181, 108)
-    private val pageBackground = Color.rgb(12, 13, 16)
-    private val surface = Color.rgb(25, 26, 30)
-    private val muted = Color.rgb(157, 158, 164)
+    private val isLightTheme get() = TimeMateTheme.isLight(this)
+    private val gold get() = TimeMateTheme.gold(this)
+    private val pageBackground get() = TimeMateTheme.background(this)
+    private val surface get() = TimeMateTheme.surface(this)
+    private val muted get() = TimeMateTheme.muted(this)
+    private val primaryText get() = TimeMateTheme.ink(this)
     private val clockHandler = Handler(Looper.getMainLooper())
     private lateinit var clockView: TextView
     private lateinit var dateView: TextView
     private lateinit var languageToggleView: TextView
+    private lateinit var themeToggleView: TextView
     private var isEnglishHome = false
     private var showAlternateCalendar = false
     private lateinit var homeScreen: View
@@ -119,6 +122,8 @@ class MainActivity : Activity() {
         isEnglishHome = TimeMateCalendarUi.isEnglish(this)
         window.statusBarColor = pageBackground
         window.navigationBarColor = pageBackground
+        window.decorView.systemUiVisibility = if (isLightTheme)
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
 
         val scroll = ScrollView(this).apply {
@@ -159,11 +164,23 @@ class MainActivity : Activity() {
         }
         header.addView(spaceWidth(8))
         header.addView(languageToggleView, LinearLayout.LayoutParams(dp(48), dp(44)))
+        header.addView(spaceWidth(7))
+        themeToggleView = label(if (isLightTheme) "☾" else "☼", 20f, gold, true, Gravity.CENTER).apply {
+            setBackground(rounded(surface, 14))
+            isClickable = true
+            isFocusable = true
+            contentDescription = "تغییر تم روشن و تیره"
+            setOnClickListener {
+                TimeMateTheme.setLight(this@MainActivity, !isLightTheme)
+                recreate()
+            }
+        }
+        header.addView(themeToggleView, LinearLayout.LayoutParams(dp(44), dp(44)))
         root.addView(header)
         addGap(root, 26)
 
         // Greeting
-        root.addView(label("سلام، خوش اومدی 👋", 21f, Color.WHITE, true, Gravity.START))
+        root.addView(label("سلام، خوش اومدی 👋", 21f, primaryText, true, Gravity.START))
         root.addView(label("امروز رو با آرامش و تمرکز شروع کن.", 13f, muted, false, Gravity.START))
         addGap(root, 18)
 
@@ -172,6 +189,7 @@ class MainActivity : Activity() {
         val clockCard = column().apply {
             setPadding(dp(16), dp(12), dp(16), dp(11))
             setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 24))
+            if (isLightTheme) elevation = dp(7).toFloat()
         }
         clockCard.addView(label("زمانِ تو", 13f, gold, true, Gravity.CENTER))
         clockView = label("--:--", 46f, Color.WHITE, true, Gravity.CENTER)
@@ -1524,6 +1542,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
             setBackground(rounded(surface, 18))
+            if (isLightTheme) elevation = dp(5).toFloat()
             val iconView = label(icon, if (wide) 30f else 25f, gold, false, Gravity.CENTER)
             addView(iconView, LinearLayout.LayoutParams(dp(48), -1))
             val texts = column()
@@ -1533,16 +1552,18 @@ class MainActivity : Activity() {
         }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
+        val lightFill = isLightTheme && color != gold
+        setColor(if (lightFill) surface else color)
         cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), Color.rgb(48, 47, 45))
+        setStroke(dp(1), if (isLightTheme) TimeMateTheme.border(this@MainActivity) else Color.rgb(48, 47, 45))
     }
 
     private fun roundedGradient(colors: IntArray, radius: Int) = GradientDrawable(
-        GradientDrawable.Orientation.TL_BR, colors
+        GradientDrawable.Orientation.TL_BR,
+        if (isLightTheme) intArrayOf(Color.rgb(255, 255, 252), Color.rgb(245, 242, 234)) else colors
     ).apply {
         cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), Color.rgb(91, 75, 49))
+        setStroke(dp(1), if (isLightTheme) TimeMateTheme.border(this@MainActivity) else Color.rgb(91, 75, 49))
     }
 
     private fun addGap(parent: LinearLayout, height: Int) {
