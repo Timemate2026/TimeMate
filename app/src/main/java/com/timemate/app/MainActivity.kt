@@ -729,27 +729,68 @@ class MainActivity : Activity() {
         alarmFrame.addView(alarmScroll, FrameLayout.LayoutParams(-1, -1))
         val addFab = TextView(this).apply {
             text = "+"
-            textSize = 34f
+            textSize = 40f
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             gravity = Gravity.CENTER
             setTextColor(if (isLightTheme) Color.rgb(91, 67, 31) else Color.rgb(30, 25, 17))
             contentDescription = "افزودن آلارم جدید"
             isClickable = true
             isFocusable = true
-            elevation = dp(12).toFloat()
+            elevation = dp(14).toFloat()
+            cameraDistance = dp(1800).toFloat()
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 if (isLightTheme) intArrayOf(Color.rgb(255, 248, 229), Color.rgb(232, 211, 171))
                 else intArrayOf(Color.rgb(246, 213, 151), Color.rgb(190, 143, 69))).apply {
                 shape = GradientDrawable.OVAL
                 setStroke(dp(1), if (isLightTheme) Color.rgb(194, 164, 112) else Color.rgb(255, 231, 184))
             }
-            setOnClickListener { showAlarmEditor(null) }
+            setOnClickListener {
+                animate().cancel()
+                animate().scaleX(0.92f).scaleY(0.92f).setDuration(75).withEndAction {
+                    animate().scaleX(1f).scaleY(1f).setDuration(150)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
+                }.start()
+                showAlarmEditor(null)
+            }
         }
-        alarmFrame.addView(addFab, FrameLayout.LayoutParams(dp(66), dp(66), Gravity.BOTTOM or Gravity.RIGHT).apply {
+        alarmFrame.addView(addFab, FrameLayout.LayoutParams(dp(78), dp(78), Gravity.BOTTOM or Gravity.RIGHT).apply {
             rightMargin = dp(22)
             bottomMargin = dp(22)
         })
         setContentView(alarmFrame)
+
+        // A lively but restrained entrance: a soft pop, followed by a slow breathing pulse.
+        addFab.alpha = 0f
+        addFab.scaleX = 0.62f
+        addFab.scaleY = 0.62f
+        addFab.translationY = dp(18).toFloat()
+        addFab.post {
+            addFab.animate().alpha(1f).translationY(0f).scaleX(1.08f).scaleY(1.08f)
+                .setDuration(430)
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.8f))
+                .withEndAction {
+                    addFab.animate().scaleX(1f).scaleY(1f).setDuration(180)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                }.start()
+        }
+        val fabBreathing = android.animation.ValueAnimator.ofFloat(1f, 1.045f, 1f).apply {
+            duration = 1900
+            startDelay = 650
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            addUpdateListener { animation ->
+                val scale = animation.animatedValue as Float
+                addFab.scaleX = scale
+                addFab.scaleY = scale
+            }
+        }
+        addFab.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                if (!fabBreathing.isStarted) fabBreathing.start()
+            }
+            override fun onViewDetachedFromWindow(view: View) {
+                fabBreathing.cancel()
+            }
+        })
     }
 
     private fun dayName(day: Int): String = when (day) {
