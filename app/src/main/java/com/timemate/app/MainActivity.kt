@@ -113,7 +113,7 @@ class MainActivity : Activity() {
     private val clockTick = object : Runnable {
         override fun run() {
             if (::clockView.isInitialized) {
-                clockView.text = displayDigits(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()))
+                clockView.text = displayDigits(SimpleDateFormat("HH:mm", Locale.US).format(Date()))
                 if (::dateView.isInitialized) dateView.text = homeDateText()
             }
             clockHandler.postDelayed(this, 1000)
@@ -284,7 +284,7 @@ class MainActivity : Activity() {
 
         root.addView(label("دسترسی سریع", 18f, primaryText, true, Gravity.START))
         root.addView(label("ابزارهایی برای نظم دادن به زمانت", 12f, muted, false, Gravity.START))
-        addGap(root, 7)
+        addGap(root, 4)
 
         // Feature tiles with live active-item badges
         val rowOne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -310,16 +310,16 @@ class MainActivity : Activity() {
         remindersTileFrame.addView(reminderHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(5); marginEnd = dp(6)
         })
-        rowOne.addView(remindersTileFrame, LinearLayout.LayoutParams(0, dp(112), 1f))
+        rowOne.addView(remindersTileFrame, LinearLayout.LayoutParams(0, dp(88), 1f))
         root.addView(rowOne)
-        addGap(root, 10)
+        addGap(root, 6)
 
         val rowTwo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val stopwatchTile = featureTile("⏱", "کرنومتر", "زمان‌سنج دقیق")
         stopwatchTile.isClickable = true
         stopwatchTile.isFocusable = true
         stopwatchTile.setOnClickListener { showStopwatch() }
-        rowTwo.addView(stopwatchTile, LinearLayout.LayoutParams(0, dp(112), 1f))
+        rowTwo.addView(stopwatchTile, LinearLayout.LayoutParams(0, dp(88), 1f))
         rowTwo.addView(spaceWidth(10))
         val medicationTile = featureTile("💊", "یادآور دارو", "زمان‌بندی داروها")
         medicationTile.isClickable = true
@@ -331,25 +331,24 @@ class MainActivity : Activity() {
         medicationTileFrame.addView(medicationHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(5); marginEnd = dp(6)
         })
-        rowTwo.addView(medicationTileFrame, LinearLayout.LayoutParams(0, dp(112), 1f))
+        rowTwo.addView(medicationTileFrame, LinearLayout.LayoutParams(0, dp(88), 1f))
         root.addView(rowTwo)
-        addGap(root, 10)
+        addGap(root, 6)
 
         val rowThree = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val assistant = featureTile("🎙", "دستیار صوتی یوزی", "به‌زودی با فرمان صوتی")
-        rowThree.addView(assistant, LinearLayout.LayoutParams(0, dp(112), 1f))
+        rowThree.addView(assistant, LinearLayout.LayoutParams(0, dp(88), 1f))
         rowThree.addView(spaceWidth(10))
         val worldClockTile = featureTile("🌍", "ساعت جهانی", "زمان شهرها")
         worldClockTile.isClickable = true
         worldClockTile.isFocusable = true
         worldClockTile.setOnClickListener { startActivity(Intent(this, WorldClockActivity::class.java)) }
-        rowThree.addView(worldClockTile, LinearLayout.LayoutParams(0, dp(112), 1f))
+        rowThree.addView(worldClockTile, LinearLayout.LayoutParams(0, dp(88), 1f))
         root.addView(rowThree)
-        addGap(root, 22)
+        addGap(root, 5)
 
-        root.addView(label("هر لحظه، فرصتی تازه است", 11f, muted, false, Gravity.CENTER))
-        scroll.addView(root)
-        homeScreen = scroll
+        root.addView(label("هر لحظه، فرصتی تازه است", 10f, muted, false, Gravity.CENTER))
+        homeScreen = root
         homePage = page
         setContentView(page)
         // A theme-matched fade sits behind the status icons and blends into the page.
@@ -1148,7 +1147,7 @@ class MainActivity : Activity() {
     private fun updateHomeDateAndLanguage() {
         if (::languageToggleView.isInitialized) languageToggleView.text = if (isEnglishHome) "EN" else "FA"
         if (::dateView.isInitialized) dateView.text = homeDateText()
-        if (::clockView.isInitialized) clockView.text = displayDigits(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()))
+        if (::clockView.isInitialized) clockView.text = displayDigits(SimpleDateFormat("HH:mm", Locale.US).format(Date()))
         updateHomeBadges()
     }
 
