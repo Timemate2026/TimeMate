@@ -113,7 +113,7 @@ class MainActivity : Activity() {
     private val clockTick = object : Runnable {
         override fun run() {
             if (::clockView.isInitialized) {
-                clockView.text = displayDigits(SimpleDateFormat("HH:mm", Locale.US).format(Date()))
+                clockView.text = displayDigits(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()))
                 if (::dateView.isInitialized) dateView.text = homeDateText()
             }
             clockHandler.postDelayed(this, 1000)
@@ -263,24 +263,33 @@ class MainActivity : Activity() {
 
         val compactClock = column().apply {
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-            background = rounded(surface, 14)
-            applyHomeRaised(this, 14, surface)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            minimumWidth = dp(154)
+            minimumHeight = dp(82)
+            background = rounded(surface, 18)
+            applyHomeRaised(this, 18, surface)
         }
-        clockView = label("--:--", 23f, primaryText, true, Gravity.CENTER).apply {
-            letterSpacing = 0.02f
-            setPadding(dp(2), 0, dp(2), 0)
+        clockView = label("--:--:--", 28f, primaryText, true, Gravity.CENTER).apply {
+            letterSpacing = 0.015f
+            setPadding(dp(2), 0, dp(2), dp(1))
+            includeFontPadding = true
         }
-        dateView = label(homeDateText(), 10f, gold, true, Gravity.CENTER).apply {
-            setPadding(dp(2), 0, dp(2), 0)
+        val clockDivider = View(this).apply {
+            setBackgroundColor(if (isLightTheme) TimeMateTheme.border(this@MainActivity) else Color.rgb(66, 59, 47))
         }
-        compactClock.addView(clockView)
-        compactClock.addView(dateView)
+        dateView = label(homeDateText(), 13f, gold, true, Gravity.CENTER).apply {
+            setPadding(dp(2), dp(5), dp(2), 0)
+            includeFontPadding = true
+        }
+        compactClock.addView(clockView, LinearLayout.LayoutParams(-1, -2))
+        compactClock.addView(clockDivider, LinearLayout.LayoutParams(-1, dp(1)))
+        compactClock.addView(dateView, LinearLayout.LayoutParams(-1, -2))
         welcomeRow.addView(compactClock, LinearLayout.LayoutParams(-2, -2))
         root.addView(welcomeRow, LinearLayout.LayoutParams(-1, -2))
         addGap(root, 5)
 
-        // The home clock now sits beside the greeting to preserve a single-screen layout.
+        // Keep the quick-access section and its footer anchored to the bottom of the home screen.
+        root.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
 
         root.addView(label("دسترسی سریع", 18f, primaryText, true, Gravity.START))
         root.addView(label("ابزارهایی برای نظم دادن به زمانت", 12f, muted, false, Gravity.START))
@@ -345,9 +354,9 @@ class MainActivity : Activity() {
         worldClockTile.setOnClickListener { startActivity(Intent(this, WorldClockActivity::class.java)) }
         rowThree.addView(worldClockTile, LinearLayout.LayoutParams(0, dp(88), 1f))
         root.addView(rowThree)
-        addGap(root, 5)
+        addGap(root, 7)
 
-        root.addView(label("هر لحظه، فرصتی تازه است", 10f, muted, false, Gravity.CENTER))
+        root.addView(label("هر لحظه، فرصتی تازه است", 11f, muted, false, Gravity.CENTER))
         homeScreen = root
         homePage = page
         setContentView(page)
