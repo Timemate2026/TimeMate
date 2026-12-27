@@ -237,12 +237,22 @@ class ReminderActivity : Activity() {
     private fun showList() {
         val scroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(20), dp(20), dp(20), dp(30)); background = android.graphics.drawable.ColorDrawable(bg) }
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(14))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27))).apply {
+                cornerRadius = dp(24).toFloat(); setStroke(dp(1), Color.rgb(91, 75, 49))
+            }
+        }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(text("‹  بازگشت", 15f, gold, true).apply { setOnClickListener { finish() }; isClickable = true }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(text("TIMEMATE", 13f, muted, true))
-        root.addView(header); gap(root, 22)
-        root.addView(text("یادآورها", 28f, Color.WHITE, true))
-        root.addView(text("کارهای مهمت را به موقع به خاطر بسپار.", 12f, muted)); gap(root, 16)
+        header.addView(text("TIMEMATE", 13f, Color.rgb(205, 198, 185), true))
+        hero.addView(header)
+        gap(hero, 12)
+        hero.addView(text("یادآورها", 27f, Color.WHITE, true))
+        hero.addView(text("کارهای مهمت را به موقع به خاطر بسپار.", 12f, Color.rgb(205, 198, 185)))
+        root.addView(hero, LinearLayout.LayoutParams(-1, -2)); gap(root, 16)
         val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(Color.rgb(28, 54, 55)) }
         info.addView(text("✦  زمانت را هوشمندانه مدیریت کن", 14f, mint, true))
         info.addView(text("برای یادآوری کارها، قرارها و برنامه‌های روزانه؛ حتی وقتی TimeMate بسته است.", 12f, Color.WHITE))
