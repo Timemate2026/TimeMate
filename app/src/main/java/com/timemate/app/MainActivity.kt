@@ -120,6 +120,24 @@ class MainActivity : Activity() {
         }
     }
 
+    private lateinit var welcomeWave: TextView
+    private val welcomeWaveTick = object : Runnable {
+        override fun run() {
+            if (::welcomeWave.isInitialized && welcomeWave.isAttachedToWindow) {
+                welcomeWave.animate().cancel()
+                welcomeWave.rotation = 0f
+                welcomeWave.animate().rotationBy(22f).setDuration(180)
+                    .withEndAction {
+                        welcomeWave.animate().rotationBy(-44f).setDuration(220)
+                            .withEndAction {
+                                welcomeWave.animate().rotationBy(22f).setDuration(180).start()
+                            }.start()
+                    }.start()
+            }
+            clockHandler.postDelayed(this, 60_000L)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         isEnglishHome = TimeMateCalendarUi.isEnglish(this)
@@ -204,96 +222,65 @@ class MainActivity : Activity() {
         languageToggleView = label("FA", 13f, gold, true, Gravity.CENTER)
         fixedHeader.addView(menuButton, LinearLayout.LayoutParams(dp(46), dp(44)))
 
-        val scroll = ScrollView(this).apply {
-            setFillViewport(true)
-            setBackgroundColor(pageBackground)
-            isVerticalScrollBarEnabled = false
-        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(12), dp(18), dp(12))
+            setPadding(dp(16), dp(5), dp(16), dp(7))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(pageBackground)
         }
-        // The brand header stays outside the scrolling content and below the status bar.
         page.setOnApplyWindowInsetsListener { _, insets ->
             fixedHeader.setPadding(dp(18), dp(8) + insets.systemWindowInsetTop, dp(18), dp(8))
             insets
         }
         page.addView(fixedHeader, LinearLayout.LayoutParams(-1, -2))
-        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        addGap(root, 22)
+        page.addView(root, LinearLayout.LayoutParams(-1, 0, 1f))
+        addGap(root, 3)
 
-        // Compact, frameless home clock and calendar
-        root.addView(label("سلام، خوش اومدی 👋", 19f, primaryText, true, Gravity.START))
-        root.addView(label("امروز رو با آرامش و تمرکز شروع کن.", 12f, muted, false, Gravity.START))
-        addGap(root, 8)
-
-        val clockSection = column().apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            background = rounded(surface, 26)
-            applyHomeInset(this, 26, if (isLightTheme) TimeMateTheme.field(this@MainActivity) else surface)
+        // Compact welcome and clock row: greeting on the right, time/date opposite.
+        val welcomeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        clockView = label("--:--", 42f, primaryText, true, Gravity.CENTER).apply {
-            letterSpacing = 0.035f
-            setPadding(dp(4), dp(2), dp(4), dp(2))
-        }
-        clockSection.addView(clockView)
-        val datePanel = column().apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(12), dp(7), dp(12), dp(7))
-            cameraDistance = dp(1800).toFloat()
-            background = rounded(surface, 16)
-            applyHomeRaised(this, 16, surface)
-        }
-        dateView = label(homeDateText(), 13f, gold, true, Gravity.CENTER)
-        datePanel.addView(dateView)
-        datePanel.addView(label(if (isEnglishHome) "Swipe to switch calendar" else "برای تغییر تقویم، به چپ یا راست بکش", 9f, muted, false, Gravity.CENTER))
-        var datePanelAnimating = false
-        val swipeDetector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(e: android.view.MotionEvent): Boolean = true
-            override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                if (e1 != null && !datePanelAnimating &&
-                    kotlin.math.abs(e1.x - e2.x) > dp(45) &&
-                    kotlin.math.abs(velocityX) > dp(80) &&
-                    kotlin.math.abs(e1.x - e2.x) > kotlin.math.abs(e1.y - e2.y)) {
-                    datePanelAnimating = true
-                    val direction = if (e2.x < e1.x) -1f else 1f
-                    val travel = (datePanel.width * 0.72f).coerceAtLeast(dp(120).toFloat())
-                    datePanel.animate().translationX(direction * travel).rotationY(direction * 38f)
-                        .scaleX(0.94f).alpha(0.65f).setDuration(170).withEndAction {
-                            showAlternateCalendar = !showAlternateCalendar
-                            dateView.text = homeDateText()
-                            datePanel.translationX = -direction * travel
-                            datePanel.rotationY = -direction * 38f
-                            datePanel.scaleX = 0.94f
-                            datePanel.alpha = 0.65f
-                            datePanel.animate().translationX(0f).rotationY(0f).scaleX(1f).alpha(1f)
-                                .setDuration(260)
-                                .setInterpolator(android.view.animation.DecelerateInterpolator())
-                                .withEndAction { datePanelAnimating = false }.start()
-                        }.start()
-                    return true
-                }
-                return false
+        val welcomeText = column().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label("سلام", 19f, primaryText, true, Gravity.START))
+            val welcomeLine = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
             }
-        })
-        datePanel.setOnTouchListener { _, event -> swipeDetector.onTouchEvent(event); true }
-        clockSection.addView(datePanel, matchWrap())
-        root.addView(clockSection, matchWrap())
-        val clockSeparator = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.TRANSPARENT, gold, Color.TRANSPARENT))
-            alpha = 0.55f
+            addView(welcomeLine)
         }
-        root.addView(clockSeparator, LinearLayout.LayoutParams(-1, dp(1)).apply {
-            topMargin = dp(7)
-            bottomMargin = dp(9)
-            leftMargin = dp(4)
-            rightMargin = dp(4)
-        })
+        val welcomeLine = welcomeText.getChildAt(1) as LinearLayout
+        welcomeWave = label("👋", 20f, primaryText, false, Gravity.CENTER).apply {
+            setPadding(dp(2), 0, dp(5), 0)
+            contentDescription = "سلام"
+        }
+        welcomeLine.addView(label("خوش آمدید", 13f, muted, false, Gravity.START))
+        welcomeLine.addView(welcomeWave)
+        welcomeRow.addView(welcomeText, LinearLayout.LayoutParams(0, -2, 1f))
 
-        // Yoozi welcome panel temporarily removed; reserved for a future redesign.
+        val compactClock = column().apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = rounded(surface, 14)
+            applyHomeRaised(this, 14, surface)
+        }
+        clockView = label("--:--", 23f, primaryText, true, Gravity.CENTER).apply {
+            letterSpacing = 0.02f
+            setPadding(dp(2), 0, dp(2), 0)
+        }
+        dateView = label(homeDateText(), 10f, gold, true, Gravity.CENTER).apply {
+            setPadding(dp(2), 0, dp(2), 0)
+        }
+        compactClock.addView(clockView)
+        compactClock.addView(dateView)
+        welcomeRow.addView(compactClock, LinearLayout.LayoutParams(-2, -2))
+        root.addView(welcomeRow, LinearLayout.LayoutParams(-1, -2))
+        addGap(root, 5)
+
+        // The home clock now sits beside the greeting to preserve a single-screen layout.
 
         root.addView(label("دسترسی سریع", 18f, primaryText, true, Gravity.START))
         root.addView(label("ابزارهایی برای نظم دادن به زمانت", 12f, muted, false, Gravity.START))
@@ -311,7 +298,7 @@ class MainActivity : Activity() {
         alarmTileFrame.addView(alarmHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(5); marginEnd = dp(6)
         })
-        rowOne.addView(alarmTileFrame, LinearLayout.LayoutParams(0, dp(112), 1f))
+        rowOne.addView(alarmTileFrame, LinearLayout.LayoutParams(0, dp(88), 1f))
         rowOne.addView(spaceWidth(10))
         val remindersTile = featureTile("📝", "یادآورها", "کارهای مهم")
         remindersTile.isClickable = true
