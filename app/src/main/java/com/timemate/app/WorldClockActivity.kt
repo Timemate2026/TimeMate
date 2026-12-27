@@ -246,14 +246,21 @@ class WorldClockActivity : Activity() {
             addView(root)
         }
 
-        // No redundant back row or English page wordmark.
-        root.addView(label("ساعت جهانی", 28f, ink, true).apply {
-            gravity = Gravity.RIGHT
-            setPadding(0, dp(8), 0, dp(4))
-        })
-        root.addView(label("زمان شهرهای دنیا، در یک نگاه", 13f, muted).apply {
-            gravity = Gravity.RIGHT
-        })
+        val pageHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(18), dp(15), dp(18), dp(15))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(76, 57, 29), Color.rgb(34, 36, 39))).apply {
+                cornerRadius = dp(21).toFloat()
+                setStroke(dp(1), Color.rgb(139, 111, 67))
+            }
+            elevation = dp(5).toFloat()
+        }
+        pageHeader.addView(label("ساعت جهانی", 25f, Color.WHITE, true).apply { gravity = Gravity.RIGHT })
+        pageHeader.addView(label("زمان شهرهای دنیا، در یک نگاه", 12f, Color.rgb(236, 218, 183)).apply { gravity = Gravity.RIGHT })
+        root.addView(pageHeader, LinearLayout.LayoutParams(-1, dp(94)))
 
         val chosen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
