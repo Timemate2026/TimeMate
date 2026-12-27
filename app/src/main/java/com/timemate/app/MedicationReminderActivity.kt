@@ -186,17 +186,26 @@ class MedicationReminderActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(20), dp(20), dp(20), dp(28))
         }
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(14))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27))).apply {
+                cornerRadius = dp(24).toFloat(); setStroke(dp(1), Color.rgb(91, 75, 49))
+            }
+        }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(text("‹  بازگشت", 15f, gold, true, Gravity.START).apply {
             isClickable = true
             setOnClickListener { finish() }
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(text("TIMEMATE", 13f, muted, true, Gravity.END))
-        root.addView(header)
-        gap(root, 25)
-        root.addView(text("یادآور دارو", 27f, Color.WHITE, true, Gravity.START))
-        root.addView(text("نام دارو و فاصله مصرف را ثبت کن؛ زمان‌های بعدی خودکار تنظیم می‌شوند.", 12f, muted, false, Gravity.START))
-        gap(root, 18)
+        header.addView(text("TIMEMATE", 13f, Color.rgb(205, 198, 185), true, Gravity.END))
+        hero.addView(header)
+        gap(hero, 12)
+        hero.addView(text("یادآور دارو", 26f, Color.WHITE, true, Gravity.START))
+        hero.addView(text("نام دارو و فاصله مصرف را ثبت کن؛ زمان‌های بعدی خودکار تنظیم می‌شوند.", 12f, Color.rgb(205, 198, 185), false, Gravity.START))
+        root.addView(hero, match())
+        gap(root, 16)
 
         val info = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -358,7 +367,16 @@ class MedicationReminderActivity : Activity() {
         editorSoundButton = action("♫  $editorSoundName   تغییر صدا", Color.rgb(43, 43, 47), gold) {
             val choices = arrayOf("♪  آهنگ‌های داخلی TimeMate", "▣  انتخاب آهنگ از گوشی", "◉  صدای پیش‌فرض گوشی", "خاموش")
             AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
-                .setItems(choices) { dialog, which ->
+                .setAdapter(object : android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, choices) {
+                    override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                        return (convertView as? TextView ?: TextView(this@MedicationReminderActivity)).apply {
+                            text = choices[position]; textSize = 16f; setTextColor(Color.WHITE)
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(dp(18), dp(13), dp(18), dp(13))
+                            background = rounded(Color.rgb(35, 38, 43), 10)
+                        }
+                    }
+                }) { dialog, which ->
                     when (which) {
                         0 -> showMedicationBuiltInMusicPicker { selectedName ->
                             editorSoundName = selectedName
