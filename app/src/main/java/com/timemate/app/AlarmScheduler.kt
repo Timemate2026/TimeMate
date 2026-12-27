@@ -242,10 +242,10 @@ class AlarmRingingActivity : Activity() {
         override fun run() {
             val current = alarm ?: return
             val target = current.volume.coerceIn(0, 100) / 100f
-            val fraction = (volumeStep / 30f).coerceIn(0f, 1f)
+            val fraction = (volumeStep / 60f).coerceIn(0f, 1f)
             val value = target * fraction
             try { player?.setVolume(value, value) } catch (_: Exception) { }
-            if (volumeStep < 30 && current.gradual) {
+            if (volumeStep < 60 && current.gradual) {
                 volumeStep++
                 handler.postDelayed(this, 1000)
             }
