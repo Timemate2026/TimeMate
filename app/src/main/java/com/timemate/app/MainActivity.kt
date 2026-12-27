@@ -594,12 +594,47 @@ class MainActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setBackgroundColor(pageBackground)
         }
-        // Shared flat header; active count remains visible as a compact status line.
+        // Header uses a self-sized badge inside a non-clipping row.
+        // No translation/overlap: the full badge height is always measured by its parent.
         val activeCount = alarmItems.count { it.enabled }
-        root.addView(TimeMateTheme.pageHeader(this, "بیدارباش", "برای شروع روزت، زمان مناسب را تنظیم کن."), matchWrap())
-        addGap(root, 10)
-        root.addView(label("⏰  $activeCount آلارم فعال", 12f, gold, true, Gravity.START))
-        addGap(root, 12)
+        val alarmPageHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            clipChildren = false
+            clipToPadding = false
+            setPadding(0, dp(2), 0, dp(2))
+        }
+        val titleBlock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        titleBlock.addView(label("بیدارباش", 27f, primaryText, true, Gravity.START))
+        titleBlock.addView(label("برای شروع روزت، زمان مناسب را تنظیم کن.", 12f, muted, false, Gravity.START))
+        alarmPageHeader.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
+        val activeBadge = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            clipChildren = false
+            clipToPadding = false
+            setPadding(dp(6), dp(5), dp(6), dp(5))
+            background = GradientDrawable().apply {
+                setColor(if (isLightTheme) Color.rgb(246, 239, 224) else Color.rgb(42, 39, 34))
+                cornerRadius = dp(17).toFloat()
+                setStroke(dp(1), if (isLightTheme) Color.rgb(194, 164, 112) else Color.rgb(111, 91, 60))
+            }
+            elevation = if (isLightTheme) dp(2).toFloat() else 0f
+        }
+        activeBadge.addView(label("⏰", 23f, gold, true, Gravity.CENTER))
+        activeBadge.addView(label(activeCount.toString(), 19f, primaryText, true, Gravity.CENTER))
+        activeBadge.addView(label("فعال", 9f, muted, true, Gravity.CENTER))
+        alarmPageHeader.addView(activeBadge, LinearLayout.LayoutParams(dp(68), dp(84)).apply {
+            leftMargin = dp(14)
+        })
+        root.addView(alarmPageHeader, matchWrap())
+        addGap(root, 22)
 
         root.addView(label("آلارم‌های من", 18f, primaryText, true, Gravity.START))
         root.addView(label(if (alarmSelectionMode) "آلارم‌های موردنظر را انتخاب کن" else "برای انتخاب چند آلارم، یکی را چند لحظه نگه دار", 12f, muted, false, Gravity.START))
