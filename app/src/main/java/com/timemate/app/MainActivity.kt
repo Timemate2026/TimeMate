@@ -1619,11 +1619,25 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Cancel transient multi-select state without changing the alarm list. */
+    private fun cancelAlarmSelection(): Boolean {
+        if (!alarmSelectionMode && selectedAlarmIndices.isEmpty()) return false
+        selectedAlarmIndices.clear()
+        alarmSelectionMode = false
+        showAlarmScreen()
+        return true
+    }
+
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
         when {
+            // First Back cancels selection/reorder mode; a second Back leaves the page.
+            alarmScreenOpen && alarmSelectionMode -> cancelAlarmSelection()
             alarmEditorOpen -> showAlarmScreen()
             alarmScreenOpen -> {
+                // Defensive cleanup so stale indices never survive leaving this screen.
+                selectedAlarmIndices.clear()
+                alarmSelectionMode = false
                 returnToHome()
             }
             stopwatchScreenOpen -> closeStopwatch()
