@@ -11,6 +11,10 @@ import android.graphics.LinearGradient
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
+import android.view.Gravity
+import android.graphics.Typeface
+import android.widget.LinearLayout
+import android.widget.TextView
 
 /** Shared, preference-backed palette for TimeMate's dark and ivory light themes. */
 internal object TimeMateTheme {
@@ -33,6 +37,49 @@ internal object TimeMateTheme {
     fun sage(context: Context) = color(context, "#82918A", "#77E1C9")
     fun border(context: Context) = color(context, "#E7E3DA", "#302F2D")
     fun field(context: Context) = color(context, "#F5F2EA", "#2B333E")
+
+    /**
+     * Canonical page header shared by feature screens.
+     * Layout, spacing and typography stay identical; only palette tokens change by theme.
+     */
+    fun pageHeader(context: Context, title: String, subtitle: String): LinearLayout {
+        val density = context.resources.displayMetrics.density
+        fun dp(value: Int) = (value * density + 0.5f).toInt()
+        val light = isLight(context)
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(18), dp(15), dp(18), dp(15))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                if (light) intArrayOf(Color.rgb(255, 253, 247), Color.rgb(239, 231, 214))
+                else intArrayOf(Color.rgb(43, 43, 47), Color.rgb(23, 25, 30))
+            ).apply {
+                cornerRadius = dp(21).toFloat()
+                setStroke(dp(1), if (light) Color.rgb(211, 190, 151) else Color.rgb(111, 91, 60))
+            }
+            elevation = if (light) dp(4).toFloat() else 0f
+
+            addView(TextView(context).apply {
+                text = title
+                textSize = 25f
+                setTextColor(ink(context))
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+                includeFontPadding = true
+            }, LinearLayout.LayoutParams(-1, -2))
+
+            addView(TextView(context).apply {
+                text = subtitle
+                textSize = 12f
+                setTextColor(muted(context))
+                gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+                setPadding(0, dp(3), 0, 0)
+                includeFontPadding = true
+            }, LinearLayout.LayoutParams(-1, -2))
+        }
+    }
 
     private fun color(context: Context, light: String, dark: String): Int =
         Color.parseColor(if (isLight(context)) light else dark)
