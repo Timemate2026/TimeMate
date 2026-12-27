@@ -238,11 +238,11 @@ class ReminderActivity : Activity() {
     private fun button(v: String, color: Int, fg: Int, click: () -> Unit) = text(v, 14f, fg, true).apply {
         gravity = Gravity.CENTER; background = panel(color, 12); isClickable = true; isFocusable = true; setOnClickListener { click() }
     }
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); showList() }
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); TimeMateTheme.prepareFeatureWindow(this); showList() }
 
     private fun showList() {
         val scroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false }
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(20), dp(36), dp(20), dp(30)); background = android.graphics.drawable.ColorDrawable(bg) }
+        val root = TimeMateTheme.pageRoot(this, 20, 30)
         val pageHeader = TimeMateTheme.pageHeader(this, "یادآورها", "کارهای مهمت را به موقع به خاطر بسپار.")
         root.addView(pageHeader, LinearLayout.LayoutParams(-1, dp(94)))
         gap(root, 16)
