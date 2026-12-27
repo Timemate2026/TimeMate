@@ -72,9 +72,11 @@ internal object TimeMateTheme {
         val density = context.resources.displayMetrics.density
         fun dp(value: Int) = (value * density + 0.5f).toInt()
         val dialog = AlertDialog.Builder(context)
-            .setView(content, dp(12), dp(12), dp(12), dp(12))
+            .setView(content)
             .setNegativeButton("بستن", null)
             .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.decorView?.setPadding(dp(12), dp(12), dp(12), dp(12))
         return dialog
     }
 
