@@ -578,14 +578,8 @@ class MainActivity : Activity() {
         alarmScreenOpen = true
         alarmEditorOpen = false
         loadAlarmItems()
-        window.statusBarColor = pageBackground
-        window.navigationBarColor = pageBackground
-        window.decorView.systemUiVisibility = 0
-        val root = column().apply {
-            setPadding(dp(22), dp(44), dp(22), dp(100))
-            setBackgroundColor(pageBackground)
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-        }
+        TimeMateTheme.prepareFeatureWindow(this)
+        val root = TimeMateTheme.pageRoot(this, 22, 100)
         val alarmScroll = ScrollView(this).apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
@@ -596,30 +590,12 @@ class MainActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setBackgroundColor(pageBackground)
         }
-        // Subscreens use the system back gesture; no in-page app/back header.
-        addGap(root, 8)
+        // Shared flat header; active count remains visible as a compact status line.
         val activeCount = alarmItems.count { it.enabled }
-        val titleRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val titleText = column()
-        titleText.addView(label("بیدارباش", 28f, primaryText, true, Gravity.START))
-        titleText.addView(label("برای شروع روزت، زمان مناسب را تنظیم کن.", 13f, muted, false, Gravity.START))
-        titleRow.addView(titleText, LinearLayout.LayoutParams(0, -2, 1f))
-
-        val activeBadge = column().apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(9), dp(6), dp(9), dp(6))
-            setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 15))
-        }
-        activeBadge.addView(label("⏰", 23f, gold, true, Gravity.CENTER))
-        activeBadge.addView(label("$activeCount", 19f, primaryText, true, Gravity.CENTER))
-        activeBadge.addView(label("فعال", 9f, Color.rgb(220, 207, 183), true, Gravity.CENTER))
-        activeBadge.translationY = dp(9).toFloat()
-        titleRow.addView(activeBadge, LinearLayout.LayoutParams(dp(66), dp(90)))
-        root.addView(titleRow, matchWrap())
-        addGap(root, 20)
+        root.addView(TimeMateTheme.pageHeader(this, "بیدارباش", "برای شروع روزت، زمان مناسب را تنظیم کن."), matchWrap())
+        addGap(root, 10)
+        root.addView(label("⏰  $activeCount آلارم فعال", 12f, gold, true, Gravity.START))
+        addGap(root, 12)
 
         root.addView(label("آلارم‌های من", 18f, primaryText, true, Gravity.START))
         root.addView(label(if (alarmSelectionMode) "آلارم‌های موردنظر را انتخاب کن" else "برای انتخاب چند آلارم، یکی را چند لحظه نگه دار", 12f, muted, false, Gravity.START))
@@ -1291,28 +1267,19 @@ class MainActivity : Activity() {
     }
 
     private fun showStopwatch() {
-        window.statusBarColor = pageBackground
-        window.navigationBarColor = pageBackground
-        window.decorView.systemUiVisibility = 0
+        TimeMateTheme.prepareFeatureWindow(this)
         stopwatchScreenOpen = true
         clockHandler.removeCallbacks(stopwatchTick)
         clockHandler.removeCallbacks(countdownTick)
-        val root = column().apply {
-            setPadding(dp(22), dp(40), dp(22), dp(30))
-            setBackgroundColor(pageBackground)
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-        }
+        val root = TimeMateTheme.pageRoot(this, 22, 30)
         val stopwatchScroll = ScrollView(this).apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
             setBackgroundColor(pageBackground)
             addView(root)
         }
-        // Minimal stopwatch header: no app wordmark or in-page back control.
-        addGap(root, 14)
-        root.addView(label("زمان‌سنج", 24f, primaryText, true, Gravity.CENTER))
-        root.addView(label("حالت دلخواهت را انتخاب کن", 13f, muted, false, Gravity.CENTER))
-        addGap(root, 20)
+        root.addView(TimeMateTheme.pageHeader(this, "زمان‌سنج", "حالت دلخواهت را انتخاب کن"), matchWrap())
+        addGap(root, 16)
 
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         modes.addView(actionButton("کرنومتر", if (!countdownMode) gold else surface, if (!countdownMode) Color.BLACK else primaryText) {
@@ -1581,6 +1548,11 @@ class MainActivity : Activity() {
     }
 
     private fun returnToHome() {
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = pageBackground
+        var homeFlags = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        if (isLightTheme) homeFlags = homeFlags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility = homeFlags
         alarmScreenOpen = false
         alarmEditorOpen = false
         stopwatchScreenOpen = false
