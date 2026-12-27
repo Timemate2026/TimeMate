@@ -5,7 +5,7 @@ name: Build TimeMate APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, feature/light-theme-ivory, fix/workflow176-ui-polish ]
+    branches: [ main, feature/light-theme-ivory, fix/workflow176-ui-polish, design/unified-light-dark-system ]
   pull_request:
     branches: [ feature/light-theme-ivory ]
 
