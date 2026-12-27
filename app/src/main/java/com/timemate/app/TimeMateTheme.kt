@@ -1,5 +1,6 @@
 package com.timemate.app
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Canvas
@@ -42,34 +43,52 @@ internal object TimeMateTheme {
      * Canonical page header shared by feature screens.
      * Layout, spacing and typography stay identical; only palette tokens change by theme.
      */
+    /** Shared status-bar policy for every feature page. */
+    fun prepareFeatureWindow(activity: Activity) {
+        val light = isLight(activity)
+        val bg = background(activity)
+        activity.window.statusBarColor = bg
+        activity.window.navigationBarColor = bg
+        activity.window.decorView.systemUiVisibility = if (light)
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+        activity.window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+    }
+
+    /** Canonical content root: identical top inset and side gutters on every feature page. */
+    fun pageRoot(context: Context, horizontalPadding: Int = 20, bottomPadding: Int = 24): LinearLayout {
+        val density = context.resources.displayMetrics.density
+        fun dp(value: Int) = (value * density + 0.5f).toInt()
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(horizontalPadding), dp(18), dp(horizontalPadding), dp(bottomPadding))
+            setBackgroundColor(background(context))
+        }
+    }
+
+    /** Flat canonical header; dimensions and hierarchy stay fixed across themes. */
     fun pageHeader(context: Context, title: String, subtitle: String): LinearLayout {
         val density = context.resources.displayMetrics.density
         fun dp(value: Int) = (value * density + 0.5f).toInt()
-        val light = isLight(context)
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(18), dp(15), dp(18), dp(15))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                if (light) intArrayOf(Color.rgb(255, 253, 247), Color.rgb(239, 231, 214))
-                else intArrayOf(Color.rgb(43, 43, 47), Color.rgb(23, 25, 30))
-            ).apply {
-                cornerRadius = dp(21).toFloat()
-                setStroke(dp(1), if (light) Color.rgb(211, 190, 151) else Color.rgb(111, 91, 60))
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            background = GradientDrawable().apply {
+                setColor(surface(context))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), border(context))
             }
-            elevation = if (light) dp(4).toFloat() else 0f
-
+            elevation = if (isLight(context)) dp(2).toFloat() else 0f
             addView(TextView(context).apply {
                 text = title
-                textSize = 25f
+                textSize = 23f
                 setTextColor(ink(context))
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
                 includeFontPadding = true
             }, LinearLayout.LayoutParams(-1, -2))
-
             addView(TextView(context).apply {
                 text = subtitle
                 textSize = 12f
