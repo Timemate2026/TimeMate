@@ -612,7 +612,7 @@ class MainActivity : Activity() {
                     updateHomeBadges()
                     showAlarmScreen()
                 }
-                toggle.visibility = View.VISIBLE
+                toggle.visibility = if (alarmSelectionMode) View.GONE else View.VISIBLE
                 toggle.isEnabled = true
                 toggle.minWidth = dp(78)
                 toggle.minimumWidth = dp(78)
