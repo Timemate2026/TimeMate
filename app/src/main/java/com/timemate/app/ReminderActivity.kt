@@ -243,19 +243,7 @@ class ReminderActivity : Activity() {
     private fun showList() {
         val scroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(20), dp(36), dp(20), dp(30)); background = android.graphics.drawable.ColorDrawable(bg) }
-        val pageHeader = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(15), dp(18), dp(15))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(76, 57, 29), Color.rgb(34, 36, 39))).apply {
-                cornerRadius = dp(21).toFloat()
-                setStroke(dp(1), Color.rgb(139, 111, 67))
-            }
-            elevation = dp(5).toFloat()
-        }
-        pageHeader.addView(text("یادآورها", 25f, Color.WHITE, true))
-        pageHeader.addView(text("کارهای مهمت را به موقع به خاطر بسپار.", 12f, Color.rgb(236, 218, 183)))
+        val pageHeader = TimeMateTheme.pageHeader(this, "یادآورها", "کارهای مهمت را به موقع به خاطر بسپار.")
         root.addView(pageHeader, LinearLayout.LayoutParams(-1, dp(94)))
         gap(root, 16)
         val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = panel(if (isLightTheme) surface else Color.rgb(28, 54, 55)); TimeMateTheme.applyRaised(this, this@ReminderActivity, 18, surface) }
