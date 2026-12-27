@@ -519,13 +519,17 @@ class MainActivity : Activity() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            setBackgroundColor(if (isLightTheme) pageBackground else Color.rgb(20, 22, 27))
+            background = GradientDrawable().apply {
+                setColor(surface)
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), if (isLightTheme) Color.rgb(211, 190, 151) else Color.rgb(111, 91, 60))
+            }
         }
         panel.addView(label("موسیقی دلخواهت را انتخاب کن", 19f, primaryText, true, Gravity.CENTER))
         panel.addView(label("قبل از ذخیره، هر آهنگ را گوش کن", 12f, muted, false, Gravity.CENTER))
         val scroll = ScrollView(this)
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val dialog = AlertDialog.Builder(this).setView(panel).setNegativeButton("بستن", null).create()
+        val dialog = TimeMateTheme.musicPickerDialog(this, panel)
         tracks.forEach { (resourceName, title) ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
