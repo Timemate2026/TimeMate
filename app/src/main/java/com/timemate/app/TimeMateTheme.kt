@@ -62,7 +62,7 @@ internal object TimeMateTheme {
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(horizontalPadding), dp(18), dp(horizontalPadding), dp(bottomPadding))
+            setPadding(dp(horizontalPadding), dp(56), dp(horizontalPadding), dp(bottomPadding))
             setBackgroundColor(background(context))
         }
     }
@@ -126,6 +126,12 @@ internal object TimeMateTheme {
         if (!isLight(context)) {
             view.setLayerType(View.LAYER_TYPE_NONE, null)
             view.elevation = 0f
+            view.translationZ = 0f
+            view.background = GradientDrawable().apply {
+                setColor(baseColor)
+                cornerRadius = radiusDp * context.resources.displayMetrics.density
+                setStroke((1f * context.resources.displayMetrics.density).toInt().coerceAtLeast(1), border(context))
+            }
             return
         }
         view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
@@ -196,7 +202,7 @@ internal object TimeMateTheme {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val rect = RectF()
         override fun draw(canvas: Canvas) {
-            val inset = 9f * density
+            val inset = 3f * density
             rect.set(bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.bottom - inset)
             if (rect.width() <= 0f || rect.height() <= 0f) return
             val blur = 7f * density
