@@ -1,6 +1,7 @@
 package com.timemate.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Canvas
@@ -64,6 +65,19 @@ internal object TimeMateTheme {
             setPadding(dp(horizontalPadding), dp(18), dp(horizontalPadding), dp(bottomPadding))
             setBackgroundColor(background(context))
         }
+    }
+
+    /** Shared framed shell for the alarm and medication music pickers. */
+    fun showMusicPickerDialog(context: Context, content: View): AlertDialog {
+        val density = context.resources.displayMetrics.density
+        fun dp(value: Int) = (value * density + 0.5f).toInt()
+        val dialog = AlertDialog.Builder(context)
+            .setView(content, dp(12), dp(12), dp(12), dp(12))
+            .setNegativeButton("بستن", null)
+            .create()
+        dialog.show()
+        LuxuryConfirmDialog.style(dialog, context)
+        return dialog
     }
 
     /** Flat canonical header; dimensions and hierarchy stay fixed across themes. */
