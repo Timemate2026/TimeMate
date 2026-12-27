@@ -593,7 +593,7 @@ class MainActivity : Activity() {
                 val time = String.format(Locale.US, "%02d:%02d", item.hour, item.minute)
                 val isSelected = index in selectedAlarmIndices
                 if (isSelected) card.setBackground(roundedGradient(intArrayOf(Color.rgb(65, 52, 31), Color.rgb(39, 34, 27)), 18))
-                card.addView(label(if (isSelected) "✓" else if (alarmSelectionMode) "○" else "⋮", 23f, if (isSelected) gold else muted, true, Gravity.CENTER), LinearLayout.LayoutParams(dp(34), dp(48)))
+                // Selection control is placed at the far left edge of the RTL card below.
                 val details = column()
                 details.addView(label(displayDigits(time), 34f, if (item.enabled) Color.WHITE else muted, true, Gravity.START))
                 details.addView(label(item.label, 12f, muted, false, Gravity.START))
@@ -625,6 +625,22 @@ class MainActivity : Activity() {
                     true
                 }
                 card.addView(toggle, LinearLayout.LayoutParams(dp(82), dp(46)))
+                if (alarmSelectionMode) {
+                    val check = label(if (isSelected) "✓" else "", 20f,
+                        if (isSelected) Color.BLACK else muted, true, Gravity.CENTER).apply {
+                        setBackground(rounded(if (isSelected) gold else Color.rgb(48, 48, 52), 12))
+                        isClickable = true
+                        setOnClickListener { card.performClick() }
+                    }
+                    val checkParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+                        marginStart = dp(8)
+                    }
+                    card.addView(check, checkParams)
+                    check.alpha = 0f
+                    check.scaleX = 0.75f
+                    check.scaleY = 0.75f
+                    check.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start()
+                }
                 card.isClickable = true
                 card.setOnLongClickListener {
                     alarmSelectionMode = true
@@ -648,12 +664,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val addButton = actionButton("＋   افزودن آلارم", gold, Color.BLACK) { showAlarmEditor(null) }
-        addButton.textSize = 17f
-        bottomActions.addView(addButton, LinearLayout.LayoutParams(0, dp(58), 1f))
-        if (alarmSelectionMode) {
-            bottomActions.addView(spaceWidth(9))
-            val deleteButton = actionButton("🗑️", Color.rgb(83, 35, 35), Color.rgb(255, 190, 180)) {
+        val mainAction = if (alarmSelectionMode) {
+            actionButton("🗑️   حذف آلارم‌های انتخاب‌شده  (${selectedAlarmIndices.size})",
+                Color.rgb(83, 35, 35), Color.rgb(255, 190, 180)) {
                 if (selectedAlarmIndices.isNotEmpty()) {
                     val count = selectedAlarmIndices.size
                     LuxuryConfirmDialog.show(context = this, title = "حذف آلارم‌های انتخاب‌شده؟",
@@ -671,14 +684,17 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            deleteButton.textSize = 24f
-            deleteButton.isEnabled = selectedAlarmIndices.isNotEmpty()
-            deleteButton.alpha = if (deleteButton.isEnabled) 1f else 0.4f
-            bottomActions.addView(deleteButton, LinearLayout.LayoutParams(dp(62), dp(58)))
-            deleteButton.alpha = 0f
-            deleteButton.translationX = dp(18).toFloat()
-            deleteButton.animate().alpha(1f).translationX(0f).setDuration(240).start()
+        } else {
+            actionButton("＋   افزودن آلارم", gold, Color.BLACK) { showAlarmEditor(null) }
         }
+        mainAction.textSize = 17f
+        mainAction.isEnabled = !alarmSelectionMode || selectedAlarmIndices.isNotEmpty()
+        mainAction.alpha = if (mainAction.isEnabled) 1f else 0.45f
+        mainAction.scaleX = 0.92f
+        mainAction.scaleY = 0.92f
+        mainAction.alpha = 0f
+        bottomActions.addView(mainAction, LinearLayout.LayoutParams(-1, dp(58)))
+        mainAction.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start()
         root.addView(bottomActions, matchWrap())
         addGap(root, 12)
         root.addView(label("آلارم‌ها در زمان تعیین‌شده اجرا می‌شوند؛ برای عملکرد دقیق، دسترسی هشدارها را فعال کن.", 11f, muted, false, Gravity.CENTER))
