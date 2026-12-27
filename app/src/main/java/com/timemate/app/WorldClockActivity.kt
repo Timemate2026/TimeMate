@@ -235,24 +235,34 @@ class WorldClockActivity : Activity() {
             addView(root)
         }
 
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(16), dp(12), dp(16), dp(14))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27))).apply {
+                cornerRadius = dp(24).toFloat(); setStroke(dp(1), Color.rgb(91, 75, 49))
+            }
+        }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(label("‹  بازگشت", 15f, Color.rgb(145, 220, 220), true).apply {
+        header.addView(label("‹  بازگشت", 15f, Color.rgb(218, 181, 108), true).apply {
             isClickable = true
             setOnClickListener { finish() }
         }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        header.addView(label("WORLD CLOCK", 13f, Color.rgb(170, 190, 220), true))
-        root.addView(header)
-
-        root.addView(label("ساعت جهانی", 28f, Color.WHITE, true).apply {
+        header.addView(label("TIMEMATE", 13f, Color.rgb(205, 198, 185), true))
+        hero.addView(header)
+        val pageTitle = label("ساعت جهانی", 27f, Color.WHITE, true).apply {
             gravity = Gravity.RIGHT
-            setPadding(0, dp(16), 0, dp(4))
-        })
-        root.addView(label("زمان شهرهای دنیا، در یک نگاه", 13f, Color.rgb(160, 180, 200)).apply {
+            setPadding(0, dp(12), 0, dp(3))
+        }
+        hero.addView(pageTitle)
+        hero.addView(label("زمان شهرهای دنیا، در یک نگاه", 13f, Color.rgb(205, 198, 185)).apply {
             gravity = Gravity.RIGHT
         })
+        root.addView(hero, LinearLayout.LayoutParams(-1, -2))
 
         val chosen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
