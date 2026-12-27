@@ -653,7 +653,7 @@ class MainActivity : Activity() {
         bottomActions.addView(addButton, LinearLayout.LayoutParams(0, dp(58), 1f))
         if (alarmSelectionMode) {
             bottomActions.addView(spaceWidth(9))
-            val deleteButton = actionButton("▤", Color.rgb(83, 35, 35), Color.rgb(255, 190, 180)) {
+            val deleteButton = actionButton("🗑️", Color.rgb(83, 35, 35), Color.rgb(255, 190, 180)) {
                 if (selectedAlarmIndices.isNotEmpty()) {
                     val count = selectedAlarmIndices.size
                     LuxuryConfirmDialog.show(context = this, title = "حذف آلارم‌های انتخاب‌شده؟",
