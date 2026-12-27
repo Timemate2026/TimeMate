@@ -1695,17 +1695,8 @@ class MainActivity : Activity() {
 
     /** Home-only neumorphic surfaces: soft two-sided light shadows and restrained dark relief. */
     private fun applyHomeRaised(view: View, radius: Int, baseColor: Int = surface) {
-        if (isLightTheme) {
-            TimeMateTheme.applyRaised(view, this, radius, baseColor)
-        } else {
-            view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-            view.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(34, 36, 41), Color.rgb(23, 24, 28))).apply {
-                cornerRadius = dp(radius).toFloat()
-                setStroke(dp(1), Color.rgb(48, 50, 56))
-            }
-            view.elevation = dp(2).toFloat()
-        }
+        // Both themes use the same view bounds and corner geometry; only surface colors differ.
+        TimeMateTheme.applyRaised(view, this, radius, baseColor)
     }
 
     private fun applyHomeInset(view: View, radius: Int, baseColor: Int = surface) {
