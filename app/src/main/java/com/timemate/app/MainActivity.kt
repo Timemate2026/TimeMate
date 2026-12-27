@@ -545,13 +545,13 @@ class MainActivity : Activity() {
 
         val activeBadge = column().apply {
             gravity = Gravity.CENTER
-            setPadding(dp(9), dp(6), dp(9), dp(6))
+            setPadding(dp(9), dp(14), dp(9), dp(8))
             setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 15))
         }
         activeBadge.addView(label("⏰", 23f, gold, true, Gravity.CENTER))
         activeBadge.addView(label("$activeCount", 19f, Color.WHITE, true, Gravity.CENTER))
         activeBadge.addView(label("فعال", 9f, Color.rgb(220, 207, 183), true, Gravity.CENTER))
-        titleRow.addView(activeBadge, LinearLayout.LayoutParams(dp(66), dp(90)))
+        titleRow.addView(activeBadge, LinearLayout.LayoutParams(dp(66), dp(100)))
         root.addView(titleRow, matchWrap())
         addGap(root, 20)
 
@@ -565,31 +565,9 @@ class MainActivity : Activity() {
                 showAlarmScreen()
             }, LinearLayout.LayoutParams(0, dp(48), 1f))
             selectionBar.addView(spaceWidth(7))
-            val deleteButton = actionButton("حذف (" + selectedAlarmIndices.size + ")", Color.rgb(83, 35, 35), Color.rgb(255, 190, 180)) {
-                if (selectedAlarmIndices.isNotEmpty()) {
-                    val count = selectedAlarmIndices.size
-                    LuxuryConfirmDialog.show(context = this, title = "حذف آلارم‌های انتخاب‌شده؟",
-                        message = "$count آلارم برای همیشه از فهرست بیدارباش حذف می‌شود.",
-                        positiveText = "حذف $count آلارم", accentColor = Color.rgb(255, 170, 160)) {
-                        selectedAlarmIndices.sortedDescending().forEach { index ->
-                            if (index in alarmItems.indices) alarmItems.removeAt(index)
-                        }
-                        selectedAlarmIndices.clear()
-                        alarmSelectionMode = false
-                        saveAlarmItems()
-                        syncAlarmSchedules()
-                        updateHomeBadges()
-                        showAlarmScreen()
-                    }
-                }
-            }
-            deleteButton.isEnabled = selectedAlarmIndices.isNotEmpty()
-            deleteButton.alpha = if (deleteButton.isEnabled) 1f else 0.45f
-            selectionBar.addView(deleteButton, LinearLayout.LayoutParams(0, dp(48), 1f))
-            selectionBar.addView(spaceWidth(7))
             selectionBar.addView(actionButton("لغو", Color.rgb(45, 45, 48), Color.WHITE) {
                 selectedAlarmIndices.clear(); alarmSelectionMode = false; showAlarmScreen()
-            }, LinearLayout.LayoutParams(dp(64), dp(48)))
+            }, LinearLayout.LayoutParams(dp(76), dp(48)))
             root.addView(selectionBar, matchWrap())
         }
         addGap(root, 12)
@@ -666,9 +644,42 @@ class MainActivity : Activity() {
             }
         }
 
+        val bottomActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val addButton = actionButton("＋   افزودن آلارم", gold, Color.BLACK) { showAlarmEditor(null) }
         addButton.textSize = 17f
-        root.addView(addButton, LinearLayout.LayoutParams(-1, dp(58)))
+        bottomActions.addView(addButton, LinearLayout.LayoutParams(0, dp(58), 1f))
+        if (alarmSelectionMode) {
+            bottomActions.addView(spaceWidth(9))
+            val deleteButton = actionButton("▤", Color.rgb(83, 35, 35), Color.rgb(255, 190, 180)) {
+                if (selectedAlarmIndices.isNotEmpty()) {
+                    val count = selectedAlarmIndices.size
+                    LuxuryConfirmDialog.show(context = this, title = "حذف آلارم‌های انتخاب‌شده؟",
+                        message = "$count آلارم برای همیشه از فهرست بیدارباش حذف می‌شود.",
+                        positiveText = "حذف $count آلارم", accentColor = Color.rgb(255, 170, 160)) {
+                        selectedAlarmIndices.sortedDescending().forEach { index ->
+                            if (index in alarmItems.indices) alarmItems.removeAt(index)
+                        }
+                        selectedAlarmIndices.clear()
+                        alarmSelectionMode = false
+                        saveAlarmItems()
+                        syncAlarmSchedules()
+                        updateHomeBadges()
+                        showAlarmScreen()
+                    }
+                }
+            }
+            deleteButton.textSize = 24f
+            deleteButton.isEnabled = selectedAlarmIndices.isNotEmpty()
+            deleteButton.alpha = if (deleteButton.isEnabled) 1f else 0.4f
+            bottomActions.addView(deleteButton, LinearLayout.LayoutParams(dp(62), dp(58)))
+            deleteButton.alpha = 0f
+            deleteButton.translationX = dp(18).toFloat()
+            deleteButton.animate().alpha(1f).translationX(0f).setDuration(240).start()
+        }
+        root.addView(bottomActions, matchWrap())
         addGap(root, 12)
         root.addView(label("آلارم‌ها در زمان تعیین‌شده اجرا می‌شوند؛ برای عملکرد دقیق، دسترسی هشدارها را فعال کن.", 11f, muted, false, Gravity.CENTER))
         setContentView(root)
