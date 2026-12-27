@@ -1,6 +1,6 @@
 
 name: Build TimeMate APK
-# Workflow 176 polish validation
+# Workflow 176 polish validation - Kotlin fixes applied
 
 on:
   workflow_dispatch:
