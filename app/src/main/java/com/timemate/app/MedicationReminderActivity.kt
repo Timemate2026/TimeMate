@@ -548,7 +548,7 @@ class MedicationReminderActivity : Activity() {
     }
 
     private fun showMedicationBuiltInMusicPicker(onSelected: (String) -> Unit) {
-        // Match the exact current nine-track catalog used by the wake-up alarm picker.
+        // Keep the exact same track list, dimensions and dialog frame as the wake-up picker.
         val tracks = listOf(
             "batchbug_sweet_dreams" to "BatchBug · Sweet Dreams",
             "colorful_flowers" to "Colorful Flowers",
@@ -560,40 +560,63 @@ class MedicationReminderActivity : Activity() {
             "powerful_trap" to "Powerful Trap",
             "sakura_girl_teddy_bear" to "Sakura Girl · Teddy Bear"
         )
-        val pickerBackground = if (isLightTheme) bg else Color.rgb(20, 22, 27)
-        val pickerText = if (isLightTheme) primaryText else Color.rgb(248, 248, 246)
-        val pickerRow = if (isLightTheme) surface else Color.rgb(31, 33, 39)
-        val pickerGold = if (isLightTheme) gold else Color.rgb(255, 220, 150)
-        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(12)); setBackgroundColor(pickerBackground) }
-        panel.addView(text("موسیقی دلخواهت را انتخاب کن", 19f, pickerText, true, Gravity.CENTER))
-        panel.addView(text("قبل از انتخاب، هر آهنگ را گوش کن", 14f, muted, false, Gravity.CENTER))
-        val scroll = ScrollView(this).apply { setBackgroundColor(pickerBackground) }
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pickerBackground) }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            background = GradientDrawable().apply {
+                setColor(surface)
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), if (isLightTheme) Color.rgb(211, 190, 151) else Color.rgb(111, 91, 60))
+            }
+        }
+        panel.addView(text("موسیقی دلخواهت را انتخاب کن", 19f, primaryText, true, Gravity.CENTER))
+        panel.addView(text("قبل از ذخیره، هر آهنگ را گوش کن", 12f, muted, false, Gravity.CENTER))
+        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; setBackgroundColor(surface) }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(surface) }
         var preview: MediaPlayer? = null
         var playingButton: TextView? = null
-        fun stopPreview() { try { preview?.stop() } catch (_: Exception) { }; try { preview?.release() } catch (_: Exception) { }; preview = null; playingButton?.text = "▶  پخش"; playingButton = null }
-        val dialog = AlertDialog.Builder(this).setView(panel).setNegativeButton("بستن", null).create()
+        fun stopPreview() {
+            try { preview?.stop() } catch (_: Exception) { }
+            try { preview?.release() } catch (_: Exception) { }
+            preview = null
+            playingButton?.text = "▶  پخش"
+            playingButton = null
+        }
+        val dialog = TimeMateTheme.musicPickerDialog(this, panel)
         tracks.forEach { (resourceName, title) ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(8)); background = rounded(pickerRow, 14) }
-            row.addView(text(title, 13f, pickerText, true, Gravity.START), LinearLayout.LayoutParams(0, -2, 1f))
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+                background = rounded(if (isLightTheme) surface else Color.rgb(31, 33, 39), 16)
+            }
+            row.addView(text(title, 13f, primaryText, true, Gravity.START), LinearLayout.LayoutParams(0, -2, 1f))
             lateinit var play: TextView
-            play = action("▶  پخش", if (isLightTheme) Color.rgb(48, 41, 29) else Color.rgb(55, 48, 36), pickerGold) {
+            play = action("▶  پخش", if (isLightTheme) Color.rgb(48, 41, 29) else Color.rgb(55, 48, 36),
+                if (isLightTheme) gold else Color.rgb(255, 220, 150)) {
                 if (playingButton === play) stopPreview() else {
                     stopPreview()
                     val id = resources.getIdentifier(resourceName, "raw", packageName)
                     if (id != 0) try {
                         preview = MediaPlayer.create(this, id)
                         preview?.setOnCompletionListener { stopPreview() }
-                        preview?.start(); playingButton = play; play.text = "Ⅱ  توقف"
-                    } catch (_: Exception) { Toast.makeText(this, "پخش این آهنگ ممکن نشد", Toast.LENGTH_SHORT).show() }
+                        preview?.start()
+                        playingButton = play
+                        play.text = "Ⅱ  توقف"
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "پخش این آهنگ ممکن نشد", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
-            row.addView(play, LinearLayout.LayoutParams(dp(96), dp(44)))
-            row.addView(space(6))
-            row.addView(action("انتخاب", if (isLightTheme) Color.rgb(55, 48, 35) else Color.rgb(65, 55, 39), pickerGold) {
-                stopPreview(); onSelected(resourceName); dialog.dismiss()
-            }, LinearLayout.LayoutParams(dp(78), dp(44)))
-            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+            row.addView(play, LinearLayout.LayoutParams(dp(104), dp(42)))
+            row.addView(space(7))
+            row.addView(action("انتخاب", if (isLightTheme) Color.rgb(55, 48, 35) else Color.rgb(65, 55, 39),
+                if (isLightTheme) gold else Color.rgb(255, 225, 165)) {
+                stopPreview()
+                onSelected(resourceName)
+                dialog.dismiss()
+            }, LinearLayout.LayoutParams(dp(78), dp(42)))
+            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
         scroll.addView(list)
         panel.addView(scroll, LinearLayout.LayoutParams(-1, dp(390)))
