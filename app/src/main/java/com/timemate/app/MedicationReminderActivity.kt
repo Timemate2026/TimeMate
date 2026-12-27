@@ -191,19 +191,7 @@ class MedicationReminderActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(20), dp(36), dp(20), dp(28))
         }
-        val pageHeader = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(15), dp(18), dp(15))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(76, 57, 29), Color.rgb(34, 36, 39))).apply {
-                cornerRadius = dp(21).toFloat()
-                setStroke(dp(1), Color.rgb(139, 111, 67))
-            }
-            elevation = dp(5).toFloat()
-        }
-        pageHeader.addView(text("یادآور دارو", 25f, Color.WHITE, true, Gravity.START))
-        pageHeader.addView(text("نام دارو و فاصله مصرف را ثبت کن؛ زمان‌های بعدی خودکار تنظیم می‌شوند.", 12f, Color.rgb(236, 218, 183), false, Gravity.START))
+        val pageHeader = TimeMateTheme.pageHeader(this, "یادآور دارو", "نام دارو و فاصله مصرف را ثبت کن؛ زمان‌های بعدی خودکار تنظیم می‌شوند.")
         root.addView(pageHeader, LinearLayout.LayoutParams(-1, dp(94)))
         gap(root, 18)
 
