@@ -151,11 +151,7 @@ class MedicationReminderActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = bg
-        window.navigationBarColor = bg
-        window.decorView.systemUiVisibility = if (isLightTheme)
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
-        window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        TimeMateTheme.prepareFeatureWindow(this)
         showList()
         requestNotificationPermissionIfNeeded()
     }
@@ -186,11 +182,7 @@ class MedicationReminderActivity : Activity() {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
         }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(20), dp(36), dp(20), dp(28))
-        }
+        val root = TimeMateTheme.pageRoot(this, 20, 28)
         val pageHeader = TimeMateTheme.pageHeader(this, "یادآور دارو", "نام دارو و فاصله مصرف را ثبت کن؛ زمان‌های بعدی خودکار تنظیم می‌شوند.")
         root.addView(pageHeader, LinearLayout.LayoutParams(-1, dp(94)))
         gap(root, 18)
