@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
   push:
     branches: [ main, feature/light-theme-ivory, fix/workflow176-ui-polish ]
+  pull_request:
+    branches: [ feature/light-theme-ivory ]
 
 jobs:
   build:
