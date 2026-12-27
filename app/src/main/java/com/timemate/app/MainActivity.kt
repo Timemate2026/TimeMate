@@ -18,6 +18,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.CheckBox
@@ -747,7 +748,7 @@ class MainActivity : Activity() {
                     showAlarmScreen()
                 } else {
                     val count = selectedAlarmIndices.size
-                    LuxuryConfirmDialog.show(context = this, title = "حذف آلارم‌های انتخاب‌شده؟",
+                    LuxuryConfirmDialog.show(context = this@MainActivity, title = "حذف آلارم‌های انتخاب‌شده؟",
                         message = "$count آلارم برای همیشه از فهرست بیدارباش حذف می‌شود.",
                         positiveText = "حذف $count آلارم", accentColor = Color.rgb(255, 170, 160)) {
                         selectedAlarmIndices.sortedDescending().forEach { index ->
