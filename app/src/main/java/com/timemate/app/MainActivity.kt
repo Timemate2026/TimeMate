@@ -259,13 +259,13 @@ class MainActivity : Activity() {
         }
         welcomeLine.addView(label("خوش آمدید", 13f, muted, false, Gravity.START))
         welcomeLine.addView(welcomeWave)
-        welcomeRow.addView(welcomeText, LinearLayout.LayoutParams(0, -2, 1f))
+        welcomeRow.addView(welcomeText, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
 
         val compactClock = column().apply {
             gravity = Gravity.CENTER
             setPadding(dp(14), dp(8), dp(14), dp(8))
-            minimumWidth = dp(154)
             minimumHeight = dp(82)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(5) }
             background = rounded(surface, 18)
             applyHomeRaised(this, 18, surface)
         }
@@ -284,16 +284,18 @@ class MainActivity : Activity() {
         compactClock.addView(clockView, LinearLayout.LayoutParams(-1, -2))
         compactClock.addView(clockDivider, LinearLayout.LayoutParams(-1, dp(1)))
         compactClock.addView(dateView, LinearLayout.LayoutParams(-1, -2))
-        welcomeRow.addView(compactClock, LinearLayout.LayoutParams(-2, -2))
-        root.addView(welcomeRow, LinearLayout.LayoutParams(-1, -2))
-        addGap(root, 5)
+        welcomeRow.addView(compactClock, LinearLayout.LayoutParams(0, -2, 1f))
 
-        // Keep the quick-access section and its footer anchored to the bottom of the home screen.
-        root.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
+        // The upper half is reserved for the greeting and a compact, equal-width clock card.
+        val upperHalf = FrameLayout(this)
+        upperHalf.addView(welcomeRow, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+        root.addView(upperHalf, LinearLayout.LayoutParams(-1, 0, 9f))
 
-        root.addView(label("دسترسی سریع", 18f, primaryText, true, Gravity.START))
-        root.addView(label("ابزارهایی برای نظم دادن به زمانت", 12f, muted, false, Gravity.START))
-        addGap(root, 4)
+        // The lower half owns all six shortcuts and the footer; it never scrolls.
+        val lowerHalf = column().apply { gravity = Gravity.CENTER_VERTICAL }
+        lowerHalf.addView(label("دسترسی سریع", 18f, primaryText, true, Gravity.START))
+        lowerHalf.addView(label("ابزارهایی برای نظم دادن به زمانت", 12f, muted, false, Gravity.START))
+        addGap(lowerHalf, 3)
 
         // Feature tiles with live active-item badges
         val rowOne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -307,7 +309,7 @@ class MainActivity : Activity() {
         alarmTileFrame.addView(alarmHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(5); marginEnd = dp(6)
         })
-        rowOne.addView(alarmTileFrame, LinearLayout.LayoutParams(0, dp(88), 1f))
+        rowOne.addView(alarmTileFrame, LinearLayout.LayoutParams(0, dp(92), 1f))
         rowOne.addView(spaceWidth(10))
         val remindersTile = featureTile("📝", "یادآورها", "کارهای مهم")
         remindersTile.isClickable = true
@@ -319,16 +321,16 @@ class MainActivity : Activity() {
         remindersTileFrame.addView(reminderHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(5); marginEnd = dp(6)
         })
-        rowOne.addView(remindersTileFrame, LinearLayout.LayoutParams(0, dp(88), 1f))
-        root.addView(rowOne)
-        addGap(root, 6)
+        rowOne.addView(remindersTileFrame, LinearLayout.LayoutParams(0, dp(92), 1f))
+        lowerHalf.addView(rowOne)
+        addGap(lowerHalf, 4)
 
         val rowTwo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val stopwatchTile = featureTile("⏱", "کرنومتر", "زمان‌سنج دقیق")
         stopwatchTile.isClickable = true
         stopwatchTile.isFocusable = true
         stopwatchTile.setOnClickListener { showStopwatch() }
-        rowTwo.addView(stopwatchTile, LinearLayout.LayoutParams(0, dp(88), 1f))
+        rowTwo.addView(stopwatchTile, LinearLayout.LayoutParams(0, dp(92), 1f))
         rowTwo.addView(spaceWidth(10))
         val medicationTile = featureTile("💊", "یادآور دارو", "زمان‌بندی داروها")
         medicationTile.isClickable = true
@@ -340,23 +342,24 @@ class MainActivity : Activity() {
         medicationTileFrame.addView(medicationHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(5); marginEnd = dp(6)
         })
-        rowTwo.addView(medicationTileFrame, LinearLayout.LayoutParams(0, dp(88), 1f))
-        root.addView(rowTwo)
-        addGap(root, 6)
+        rowTwo.addView(medicationTileFrame, LinearLayout.LayoutParams(0, dp(92), 1f))
+        lowerHalf.addView(rowTwo)
+        addGap(lowerHalf, 4)
 
         val rowThree = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val assistant = featureTile("🎙", "دستیار صوتی یوزی", "به‌زودی با فرمان صوتی")
-        rowThree.addView(assistant, LinearLayout.LayoutParams(0, dp(88), 1f))
+        rowThree.addView(assistant, LinearLayout.LayoutParams(0, dp(92), 1f))
         rowThree.addView(spaceWidth(10))
         val worldClockTile = featureTile("🌍", "ساعت جهانی", "زمان شهرها")
         worldClockTile.isClickable = true
         worldClockTile.isFocusable = true
         worldClockTile.setOnClickListener { startActivity(Intent(this, WorldClockActivity::class.java)) }
-        rowThree.addView(worldClockTile, LinearLayout.LayoutParams(0, dp(88), 1f))
-        root.addView(rowThree)
-        addGap(root, 7)
+        rowThree.addView(worldClockTile, LinearLayout.LayoutParams(0, dp(92), 1f))
+        lowerHalf.addView(rowThree)
+        addGap(lowerHalf, 4)
 
-        root.addView(label("هر لحظه، فرصتی تازه است", 11f, muted, false, Gravity.CENTER))
+        lowerHalf.addView(label("هر لحظه، فرصتی تازه است", 11f, muted, false, Gravity.CENTER))
+        root.addView(lowerHalf, LinearLayout.LayoutParams(-1, 0, 11f))
         homeScreen = root
         homePage = page
         setContentView(page)
