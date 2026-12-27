@@ -3,6 +3,8 @@ name: Build TimeMate APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [ feature/light-theme-ivory ]
   push:
     branches: [ main, feature/light-theme-ivory ]
 
