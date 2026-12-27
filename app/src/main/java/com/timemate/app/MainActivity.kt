@@ -849,7 +849,16 @@ class MainActivity : Activity() {
         soundButton = actionButton("♫   $soundName     تغییر صدا", Color.rgb(43, 43, 47), gold) {
             val choices = arrayOf("♪  آهنگ‌های داخلی TimeMate", "▣  انتخاب آهنگ از گوشی", "◉  صدای پیش‌فرض گوشی", "خاموش")
             AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
-                .setItems(choices) { dialog, which ->
+                .setAdapter(object : android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, choices) {
+                    override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                        return (convertView as? TextView ?: TextView(this@MainActivity)).apply {
+                            text = choices[position]; textSize = 16f; setTextColor(Color.WHITE)
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(dp(18), dp(13), dp(18), dp(13))
+                            background = rounded(surface, 10)
+                        }
+                    }
+                }) { dialog, which ->
                     when (which) {
                         0 -> showBuiltInMusicPicker { selected ->
                             soundName = selected
