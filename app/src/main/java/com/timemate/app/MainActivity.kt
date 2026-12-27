@@ -623,7 +623,7 @@ class MainActivity : Activity() {
                 }
                 val time = String.format(Locale.US, "%02d:%02d", item.hour, item.minute)
                 val isSelected = index in selectedAlarmIndices
-                if (isSelected) card.setBackground(roundedGradient(intArrayOf(Color.rgb(65, 52, 31), Color.rgb(39, 34, 27)), 18))
+                if (isSelected) card.setBackground(rounded(if (isLightTheme) Color.rgb(242, 232, 210) else Color.rgb(48, 41, 29), 18))
                 val selectionMark = label(if (isSelected) "✓" else if (alarmSelectionMode) "○" else "⋮", 21f, if (isSelected) gold else muted, true, Gravity.CENTER).apply {
                     background = if (alarmSelectionMode) rounded(if (isSelected) Color.rgb(75, 58, 31) else Color.rgb(42, 43, 48), 22) else null
                 }
@@ -791,25 +791,16 @@ class MainActivity : Activity() {
         var gradualEnabled = initial.gradual
         var vibrationEnabled = initial.vibration
 
-        window.statusBarColor = pageBackground
-        window.navigationBarColor = pageBackground
-        window.decorView.systemUiVisibility = 0
+        TimeMateTheme.prepareFeatureWindow(this)
 
         val scroll = ScrollView(this).apply {
             setFillViewport(true)
             setBackgroundColor(pageBackground)
             isVerticalScrollBarEnabled = false
         }
-        val root = column().apply {
-            setPadding(dp(22), dp(34), dp(22), dp(28))
-            setBackgroundColor(pageBackground)
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-        }
-        // Keep the editor focused on its content; system back handles navigation.
-        addGap(root, 8)
-        root.addView(label(if (existing == null) "آلارم جدید" else "ویرایش آلارم", 27f, primaryText, true, Gravity.START))
-        root.addView(label("جزئیات بیدارباش خودت را تنظیم کن", 13f, muted, false, Gravity.START))
-        addGap(root, 22)
+        val root = TimeMateTheme.pageRoot(this, 22, 28)
+        root.addView(TimeMateTheme.pageHeader(this, if (existing == null) "آلارم جدید" else "ویرایش آلارم", "جزئیات بیدارباش خودت را تنظیم کن"), matchWrap())
+        addGap(root, 16)
 
         fun section(title: String, subtitle: String? = null): LinearLayout {
             val card = column().apply {
@@ -1297,7 +1288,7 @@ class MainActivity : Activity() {
         val card = column().apply {
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(28), dp(16), dp(28))
-            setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 24))
+            setBackground(rounded(surface, 24))
         }
         if (!countdownMode) {
             stopwatchDisplay = label(formatElapsed(stopwatchElapsed), 42f, primaryText, true, Gravity.CENTER)
