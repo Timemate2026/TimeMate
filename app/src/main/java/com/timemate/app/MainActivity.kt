@@ -595,7 +595,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = pageBackground
         window.decorView.systemUiVisibility = 0
         val root = column().apply {
-            setPadding(dp(22), dp(38), dp(22), dp(100))
+            setPadding(dp(22), dp(44), dp(22), dp(100))
             setBackgroundColor(pageBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
@@ -629,6 +629,7 @@ class MainActivity : Activity() {
         activeBadge.addView(label("⏰", 23f, gold, true, Gravity.CENTER))
         activeBadge.addView(label("$activeCount", 19f, primaryText, true, Gravity.CENTER))
         activeBadge.addView(label("فعال", 9f, Color.rgb(220, 207, 183), true, Gravity.CENTER))
+        activeBadge.translationY = dp(9).toFloat()
         titleRow.addView(activeBadge, LinearLayout.LayoutParams(dp(66), dp(90)))
         root.addView(titleRow, matchWrap())
         addGap(root, 20)
@@ -636,40 +637,6 @@ class MainActivity : Activity() {
         root.addView(label("آلارم‌های من", 18f, primaryText, true, Gravity.START))
         root.addView(label(if (alarmSelectionMode) "آلارم‌های موردنظر را انتخاب کن" else "برای انتخاب چند آلارم، یکی را چند لحظه نگه دار", 12f, muted, false, Gravity.START))
         addGap(root, 10)
-        if (alarmSelectionMode) {
-            val selectionBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            selectionBar.addView(actionButton(if (selectedAlarmIndices.size == alarmItems.size) "لغو همه" else "انتخاب همه", Color.rgb(48, 41, 29), gold) {
-                if (selectedAlarmIndices.size == alarmItems.size) selectedAlarmIndices.clear() else selectedAlarmIndices.addAll(alarmItems.indices)
-                showAlarmScreen()
-            }, LinearLayout.LayoutParams(0, dp(48), 1f))
-            selectionBar.addView(spaceWidth(7))
-            val deleteButton = actionButton("حذف (" + selectedAlarmIndices.size + ")", Color.rgb(83, 35, 35), Color.rgb(255, 190, 180)) {
-                if (selectedAlarmIndices.isNotEmpty()) {
-                    val count = selectedAlarmIndices.size
-                    LuxuryConfirmDialog.show(context = this, title = "حذف آلارم‌های انتخاب‌شده؟",
-                        message = "$count آلارم برای همیشه از فهرست بیدارباش حذف می‌شود.",
-                        positiveText = "حذف $count آلارم", accentColor = Color.rgb(255, 170, 160)) {
-                        selectedAlarmIndices.sortedDescending().forEach { index ->
-                            if (index in alarmItems.indices) alarmItems.removeAt(index)
-                        }
-                        selectedAlarmIndices.clear()
-                        alarmSelectionMode = false
-                        saveAlarmItems()
-                        syncAlarmSchedules()
-                        updateHomeBadges()
-                        showAlarmScreen()
-                    }
-                }
-            }
-            deleteButton.isEnabled = selectedAlarmIndices.isNotEmpty()
-            deleteButton.alpha = if (deleteButton.isEnabled) 1f else 0.45f
-            selectionBar.addView(deleteButton, LinearLayout.LayoutParams(0, dp(48), 1f))
-            selectionBar.addView(spaceWidth(7))
-            selectionBar.addView(actionButton("لغو", Color.rgb(45, 45, 48), primaryText) {
-                selectedAlarmIndices.clear(); alarmSelectionMode = false; showAlarmScreen()
-            }, LinearLayout.LayoutParams(dp(64), dp(48)))
-            root.addView(selectionBar, matchWrap())
-        }
         addGap(root, 12)
 
         if (alarmItems.isEmpty()) {
@@ -687,14 +654,18 @@ class MainActivity : Activity() {
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
+                    layoutDirection = View.LAYOUT_DIRECTION_LTR
                     setPadding(dp(16), dp(14), dp(16), dp(14))
                     setBackground(rounded(surface, 18))
                 }
                 val time = String.format(Locale.US, "%02d:%02d", item.hour, item.minute)
                 val isSelected = index in selectedAlarmIndices
                 if (isSelected) card.setBackground(roundedGradient(intArrayOf(Color.rgb(65, 52, 31), Color.rgb(39, 34, 27)), 18))
-                card.addView(label(if (isSelected) "✓" else if (alarmSelectionMode) "○" else "⋮", 23f, if (isSelected) gold else muted, true, Gravity.CENTER), LinearLayout.LayoutParams(dp(34), dp(48)))
-                val details = column()
+                val selectionMark = label(if (isSelected) "✓" else if (alarmSelectionMode) "○" else "⋮", 21f, if (isSelected) gold else muted, true, Gravity.CENTER).apply {
+                    background = if (alarmSelectionMode) rounded(if (isSelected) Color.rgb(75, 58, 31) else Color.rgb(42, 43, 48), 22) else null
+                }
+                card.addView(selectionMark, LinearLayout.LayoutParams(dp(38), dp(48)))
+                val details = column().apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
                 details.addView(label(displayDigits(time), 34f, if (item.enabled) primaryText else muted, true, Gravity.START))
                 details.addView(label(item.label, 12f, muted, false, Gravity.START))
                 val repeatText = if (item.repeatDays.isEmpty()) "یک‌بار" else "تکرار: " + item.repeatDays.sorted().joinToString("، ") { dayName(it) }
@@ -712,8 +683,8 @@ class MainActivity : Activity() {
                     updateHomeBadges()
                     showAlarmScreen()
                 }
-                toggle.visibility = View.VISIBLE
-                toggle.isEnabled = true
+                toggle.visibility = if (alarmSelectionMode) View.GONE else View.VISIBLE
+                toggle.isEnabled = !alarmSelectionMode
                 toggle.minWidth = dp(78)
                 toggle.minimumWidth = dp(78)
                 toggle.textSize = 13f
@@ -747,12 +718,12 @@ class MainActivity : Activity() {
         root.addView(label("آلارم‌ها در زمان تعیین‌شده اجرا می‌شوند؛ برای عملکرد دقیق، دسترسی هشدارها را فعال کن.", 11f, muted, false, Gravity.CENTER))
         alarmFrame.addView(alarmScroll, FrameLayout.LayoutParams(-1, -1))
         val addFab = TextView(this).apply {
-            text = "+"
-            textSize = 40f
+            text = if (alarmSelectionMode) "🗑" else "+"
+            textSize = if (alarmSelectionMode) 29f else 40f
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             gravity = Gravity.CENTER
             setTextColor(if (isLightTheme) Color.rgb(91, 67, 31) else Color.rgb(30, 25, 17))
-            contentDescription = "افزودن آلارم جدید"
+            contentDescription = if (alarmSelectionMode) "حذف آلارم‌های انتخاب‌شده" else "افزودن آلارم جدید"
             isClickable = true
             isFocusable = true
             elevation = dp(14).toFloat()
@@ -765,11 +736,31 @@ class MainActivity : Activity() {
             }
             setOnClickListener {
                 animate().cancel()
-                animate().scaleX(0.92f).scaleY(0.92f).setDuration(75).withEndAction {
-                    animate().scaleX(1f).scaleY(1f).setDuration(150)
-                        .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
+                animate().rotationBy(if (alarmSelectionMode) 90f else -90f).scaleX(0.88f).scaleY(0.88f).setDuration(110).withEndAction {
+                    animate().rotation(0f).scaleX(1f).scaleY(1f).setDuration(190)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(1.7f)).start()
                 }.start()
-                showAlarmEditor(null)
+                if (!alarmSelectionMode) {
+                    showAlarmEditor(null)
+                } else if (selectedAlarmIndices.isEmpty()) {
+                    alarmSelectionMode = false
+                    showAlarmScreen()
+                } else {
+                    val count = selectedAlarmIndices.size
+                    LuxuryConfirmDialog.show(context = this, title = "حذف آلارم‌های انتخاب‌شده؟",
+                        message = "$count آلارم برای همیشه از فهرست بیدارباش حذف می‌شود.",
+                        positiveText = "حذف $count آلارم", accentColor = Color.rgb(255, 170, 160)) {
+                        selectedAlarmIndices.sortedDescending().forEach { index ->
+                            if (index in alarmItems.indices) alarmItems.removeAt(index)
+                        }
+                        selectedAlarmIndices.clear()
+                        alarmSelectionMode = false
+                        saveAlarmItems()
+                        syncAlarmSchedules()
+                        updateHomeBadges()
+                        showAlarmScreen()
+                    }
+                }
             }
         }
         alarmFrame.addView(addFab, FrameLayout.LayoutParams(dp(78), dp(78), Gravity.BOTTOM or Gravity.RIGHT).apply {
@@ -954,8 +945,18 @@ class MainActivity : Activity() {
         }
         soundButton = actionButton("♫   $soundName     تغییر صدا", if (isLightTheme) Color.rgb(43, 43, 47) else Color.rgb(70, 77, 88), if (isLightTheme) gold else Color.rgb(255, 224, 160)) {
             val choices = arrayOf("♪  آهنگ‌های داخلی TimeMate", "▣  انتخاب آهنگ از گوشی", "◉  صدای پیش‌فرض گوشی", "خاموش")
+            val choiceAdapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, choices) {
+                override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View {
+                    val row = super.getView(position, convertView, parent) as TextView
+                    row.setTextColor(if (isLightTheme) Color.rgb(45, 42, 36) else Color.WHITE)
+                    row.setBackgroundColor(if (isLightTheme) Color.WHITE else Color.rgb(38, 40, 47))
+                    row.setPadding(dp(20), dp(14), dp(20), dp(14))
+                    row.textSize = 15f
+                    return row
+                }
+            }
             val dialog = AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
-                .setItems(choices) { dialog, which ->
+                .setAdapter(choiceAdapter) { dialog, which ->
                     when (which) {
                         0 -> showBuiltInMusicPicker { selected ->
                             soundName = selected
