@@ -190,10 +190,20 @@ class MedicationReminderActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(20), dp(36), dp(20), dp(28))
         }
-        // Keep this screen focused on its content; the app wordmark is shown on the home screen.
-        gap(root, 8)
-        root.addView(text("یادآور دارو", 27f, primaryText, true, Gravity.START))
-        root.addView(text("نام دارو و فاصله مصرف را ثبت کن؛ زمان‌های بعدی خودکار تنظیم می‌شوند.", 12f, muted, false, Gravity.START))
+        val pageHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(15), dp(18), dp(15))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(76, 57, 29), Color.rgb(34, 36, 39))).apply {
+                cornerRadius = dp(21).toFloat()
+                setStroke(dp(1), Color.rgb(139, 111, 67))
+            }
+            elevation = dp(5).toFloat()
+        }
+        pageHeader.addView(text("یادآور دارو", 25f, Color.WHITE, true, Gravity.START))
+        pageHeader.addView(text("نام دارو و فاصله مصرف را ثبت کن؛ زمان‌های بعدی خودکار تنظیم می‌شوند.", 12f, Color.rgb(236, 218, 183), false, Gravity.START))
+        root.addView(pageHeader, LinearLayout.LayoutParams(-1, dp(94)))
         gap(root, 18)
 
         val info = LinearLayout(this).apply {
@@ -359,8 +369,18 @@ class MedicationReminderActivity : Activity() {
         caption("صدای آلارم")
         editorSoundButton = action("♫  $editorSoundName   تغییر صدا", if (isLightTheme) Color.rgb(43, 43, 47) else Color.rgb(70, 77, 88), if (isLightTheme) gold else Color.rgb(255, 224, 160)) {
             val choices = arrayOf("♪  آهنگ‌های داخلی TimeMate", "▣  انتخاب آهنگ از گوشی", "◉  صدای پیش‌فرض گوشی", "خاموش")
+            val choiceAdapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, choices) {
+                override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View {
+                    val row = super.getView(position, convertView, parent) as TextView
+                    row.setTextColor(if (isLightTheme) Color.rgb(45, 42, 36) else Color.WHITE)
+                    row.setBackgroundColor(if (isLightTheme) Color.WHITE else Color.rgb(38, 40, 47))
+                    row.setPadding(dp(20), dp(14), dp(20), dp(14))
+                    row.textSize = 15f
+                    return row
+                }
+            }
             val dialog = AlertDialog.Builder(this).setTitle("انتخاب موسیقی آلارم")
-                .setItems(choices) { dialog, which ->
+                .setAdapter(choiceAdapter) { dialog, which ->
                     when (which) {
                         0 -> showMedicationBuiltInMusicPicker { selectedName ->
                             editorSoundName = selectedName
