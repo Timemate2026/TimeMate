@@ -24,6 +24,44 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Replace bundled sounds with the latest audio pack
+        run: |
+          python3 - <<'PY'
+          import os, re, zipfile
+          from pathlib import Path
+          archive = Path("Alarms-TimeMate.zip")
+          if not archive.is_file():
+              raise SystemExit("Alarms-TimeMate.zip is missing")
+          target = Path("app/src/main/res/raw")
+          target.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+              entries = [n for n in z.namelist() if not n.endswith("/") and n.lower().endswith(".mp3")]
+              if not entries:
+                  raise SystemExit("No MP3 files found in Alarms-TimeMate.zip")
+              names = set()
+              for entry in entries:
+                  base = Path(entry).name
+                  stem = re.sub(r"[^a-z0-9_]", "_", base[:-4].lower())
+                  stem = re.sub(r"_+", "_", stem).strip("_")
+                  if not stem or not re.match(r"^[a-z]", stem):
+                      stem = "sound_" + stem
+                  if stem in names:
+                      raise SystemExit("Duplicate audio resource name: " + stem)
+                  names.add(stem)
+              for old in target.glob("*.mp3"):
+                  old.unlink()
+              for entry in entries:
+                  base = Path(entry).name
+                  stem = re.sub(r"[^a-z0-9_]", "_", base[:-4].lower())
+                  stem = re.sub(r"_+", "_", stem).strip("_")
+                  if not stem or not re.match(r"^[a-z]", stem):
+                      stem = "sound_" + stem
+                  (target / (stem + ".mp3")).write_bytes(z.read(entry))
+          print("Packaged audio tracks:")
+          for p in sorted(target.glob("*.mp3")):
+              print(f" - {p.name}: {p.stat().st_size} bytes")
+          PY
+
       - name: Build debug APK
         run: gradle assembleDebug
 
