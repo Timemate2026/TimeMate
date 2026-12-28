@@ -560,25 +560,9 @@ class MainActivity : Activity() {
 
     private fun showBuiltInMusicPicker(onSelected: (String) -> Unit) {
         stopMusicPreview()
-        val tracks = listOf(
-            "alex_productions_epic" to "Alex Productions · Epic",
-            "batchbug_sweet_dreams" to "BatchBug · Sweet Dreams",
-            "christmas_little_stars" to "Christmas · Little Stars",
-            "colorful_flowers" to "Colorful Flowers",
-            "evening_improvisation_with_ethera" to "Evening Improvisation",
-            "feel_good" to "Feel Good",
-            "fluffing_a_duck" to "Fluffing a Duck",
-            "future_technology" to "Future Technology",
-            "halloween_kids_night" to "Halloween Kids Night",
-            "halloween_night" to "Halloween Night",
-            "luke_bergs_tropical_soulmp3" to "Luke Bergs · Tropical Soul",
-            "powerful_trap" to "Powerful Trap",
-            "roa_music_summer_madness" to "ROA · Summer Madness",
-            "sakura_girl_sunflower" to "Sakura Girl · Sunflower",
-            "sakura_girl_teddy_bear" to "Sakura Girl · Teddy Bear",
-            "sunset_landscape" to "Sunset Landscape",
-            "welcome_to_christmas" to "Welcome to Christmas"
-        )
+        val tracks = R.raw::class.java.fields
+            .map { it.name to it.name.split('_').joinToString(" ") { part -> part.replaceFirstChar { ch -> ch.uppercase() } } }
+            .sortedBy { it.second.lowercase(Locale.ROOT) }
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
