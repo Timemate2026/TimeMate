@@ -54,6 +54,13 @@ class MainActivity : Activity() {
     private val pageBackground = Color.rgb(12, 13, 16)
     private val surface = Color.rgb(25, 26, 30)
     private val muted = Color.rgb(157, 158, 164)
+    private var isLightHome = false
+    private var homeBgColor = pageBackground
+    private var homeSurfaceColor = surface
+    private var homeTextColor = Color.WHITE
+    private var homeMutedColor = muted
+    private var homeAccentColor = gold
+    private var homeStrokeColor = Color.rgb(48, 47, 45)
     private val clockHandler = Handler(Looper.getMainLooper())
     private lateinit var clockView: TextView
     private lateinit var dateView: TextView
@@ -107,94 +114,186 @@ class MainActivity : Activity() {
     private val clockTick = object : Runnable {
         override fun run() {
             if (::clockView.isInitialized) {
-                clockView.text = displayDigits(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()))
+                clockView.text = displayDigits(SimpleDateFormat("HH:mm", Locale.US).format(Date()))
                 if (::dateView.isInitialized) dateView.text = homeDateText()
             }
             clockHandler.postDelayed(this, 1000)
         }
     }
 
+    private fun applyHomePalette() {
+        if (isLightHome) {
+            homeBgColor = Color.rgb(235, 239, 245)
+            homeSurfaceColor = Color.rgb(235, 239, 245)
+            homeTextColor = Color.rgb(43, 52, 66)
+            homeMutedColor = Color.rgb(112, 123, 140)
+            homeAccentColor = Color.rgb(169, 124, 45)
+            homeStrokeColor = Color.rgb(247, 249, 252)
+        } else {
+            homeBgColor = Color.rgb(13, 14, 17)
+            homeSurfaceColor = Color.rgb(25, 27, 31)
+            homeTextColor = Color.rgb(244, 241, 234)
+            homeMutedColor = Color.rgb(160, 160, 164)
+            homeAccentColor = Color.rgb(222, 185, 112)
+            homeStrokeColor = Color.rgb(54, 49, 41)
+        }
+    }
+
+    private fun styleHomeCard(view: View, radius: Int = 24) {
+        view.background = GradientDrawable().apply {
+            setColor(homeSurfaceColor)
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(1), homeStrokeColor)
+        }
+        view.elevation = dp(if (isLightHome) 8 else 7).toFloat()
+        view.translationZ = dp(1).toFloat()
+        view.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+        view.clipToOutline = false
+        if (Build.VERSION.SDK_INT >= 28) {
+            view.setOutlineAmbientShadowColor(if (isLightHome) Color.rgb(145, 155, 171) else Color.rgb(0, 0, 0))
+            view.setOutlineSpotShadowColor(if (isLightHome) Color.rgb(120, 132, 150) else Color.rgb(0, 0, 0))
+        }
+    }
+
+    private fun showHomeMenu() {
+        val choices = arrayOf(
+            if (isLightHome) "تم روشن  ✓" else "انتخاب تم روشن",
+            if (!isLightHome) "تم مشکی‌ـ‌طلایی  ✓" else "انتخاب تم مشکی‌ـ‌طلایی",
+            if (isEnglishHome) "تغییر زبان به فارسی" else "Switch language to English"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("تنظیمات سریع TimeMate")
+            .setItems(choices) { _, which ->
+                when (which) {
+                    0, 1 -> {
+                        isLightHome = which == 0
+                        getSharedPreferences("timemate_appearance", Context.MODE_PRIVATE)
+                            .edit().putBoolean("home_light_theme", isLightHome).apply()
+                        recreate()
+                    }
+                    2 -> {
+                        isEnglishHome = !isEnglishHome
+                        TimeMateCalendarUi.setEnglish(this, isEnglishHome)
+                        showAlternateCalendar = false
+                        updateHomeDateAndLanguage()
+                        if (::greetingTitleView.isInitialized) {
+                            greetingTitleView.text = if (isEnglishHome) "Hello, welcome!" else "سلام، خوش اومدی"
+                            greetingSubtitleView.text = if (isEnglishHome) "Make today a little more meaningful." else "امروز رو با آرامش و تمرکز شروع کن."
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("بستن", null)
+            .show()
+    }
+
+    private lateinit var greetingTitleView: TextView
+    private lateinit var greetingSubtitleView: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         isEnglishHome = TimeMateCalendarUi.isEnglish(this)
-        window.statusBarColor = pageBackground
-        window.navigationBarColor = pageBackground
+        isLightHome = getSharedPreferences("timemate_appearance", Context.MODE_PRIVATE)
+            .getBoolean("home_light_theme", false)
+        applyHomePalette()
+
+        window.statusBarColor = homeBgColor
+        window.navigationBarColor = homeBgColor
+        window.decorView.systemUiVisibility = if (isLightHome) {
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        } else 0
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
 
         val scroll = ScrollView(this).apply {
             setFillViewport(true)
-            setBackgroundColor(pageBackground)
+            setBackgroundColor(homeBgColor)
             isVerticalScrollBarEnabled = false
+            clipToPadding = false
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(22), dp(22), dp(24))
+            // The content area starts below the status bar/camera cutout. 38dp is approximately 1cm.
+            setPadding(dp(22), dp(38), dp(22), dp(18))
+            setBackgroundColor(homeBgColor)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
-        // Header
+        // Header: brand on the left, a bare three-line menu on the right.
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
-        val brand = column().apply {
-            addView(label("TIMEMATE", 20f, gold, true, Gravity.START))
-            addView(label("همراه هوشمند زمان تو", 12f, muted, false, Gravity.START))
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
-        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        val profile = label("✦", 22f, gold, true, Gravity.CENTER).apply {
-            setBackground(rounded(Color.rgb(38, 34, 27), 16))
+        val brandMark = TextView(this).apply {
+            text = "◷"
+            textSize = 31f
+            setTextColor(homeAccentColor)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, dp(8), 0)
         }
-        header.addView(profile, LinearLayout.LayoutParams(dp(44), dp(44)))
-        languageToggleView = label("FA", 13f, gold, true, Gravity.CENTER).apply {
-            setBackground(rounded(surface, 14))
+        brand.addView(brandMark, LinearLayout.LayoutParams(dp(42), dp(48)))
+        val brandText = column().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            addView(label("TIMEMATE", 19f, homeTextColor, true, Gravity.START))
+            addView(label("همراه هوشمند زمان تو", 11f, homeMutedColor, false, Gravity.START))
+        }
+        brand.addView(brandText, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(brand, LinearLayout.LayoutParams(0, dp(54), 1f))
+
+        val menuIcon = object : View(this) {
+            private val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = homeAccentColor
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = dp(2).toFloat()
+                strokeCap = android.graphics.Paint.Cap.ROUND
+            }
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                super.onDraw(canvas)
+                val cx = width / 2f
+                val lineWidth = dp(25).toFloat()
+                val startX = cx - lineWidth / 2f
+                val endX = cx + lineWidth / 2f
+                val centerY = height / 2f
+                for (offset in -1..1) {
+                    val y = centerY + offset * dp(7)
+                    canvas.drawLine(startX, y, endX, y, stroke)
+                }
+            }
+        }.apply {
+            contentDescription = "منوی اصلی"
             isClickable = true
             isFocusable = true
-            setOnClickListener {
-                isEnglishHome = !isEnglishHome
-                TimeMateCalendarUi.setEnglish(this@MainActivity, isEnglishHome)
-                showAlternateCalendar = false
-                updateHomeDateAndLanguage()
-            }
+            setOnClickListener { showHomeMenu() }
         }
-        header.addView(spaceWidth(8))
-        header.addView(languageToggleView, LinearLayout.LayoutParams(dp(48), dp(44)))
+        header.addView(menuIcon, LinearLayout.LayoutParams(dp(44), dp(48)))
         root.addView(header)
-        addGap(root, 26)
-
-        // Greeting
-        root.addView(label("سلام، خوش اومدی 👋", 21f, Color.WHITE, true, Gravity.START))
-        root.addView(label("امروز رو با آرامش و تمرکز شروع کن.", 13f, muted, false, Gravity.START))
         addGap(root, 18)
 
+        // Upper area: clock/calendar on the left, greeting on the right.
+        val upperRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER_VERTICAL
+        }
 
-        // Unified luxury clock and calendar card
         val clockCard = column().apply {
-            setPadding(dp(16), dp(12), dp(16), dp(11))
-            setBackground(roundedGradient(intArrayOf(Color.rgb(48, 41, 29), Color.rgb(29, 28, 27)), 24))
-        }
-        clockCard.addView(label("زمانِ تو", 13f, gold, true, Gravity.CENTER))
-        clockView = label("--:--", 46f, Color.WHITE, true, Gravity.CENTER)
-        clockCard.addView(clockView)
-        clockCard.addView(label("هر لحظه، فرصتی تازه است", 11f, Color.rgb(205, 198, 185), false, Gravity.CENTER))
-        addGap(clockCard, 6)
-        val goldDivider = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.TRANSPARENT, Color.rgb(218, 181, 108), Color.rgb(255, 230, 177), Color.rgb(218, 181, 108), Color.TRANSPARENT))
-        }
-        clockCard.addView(goldDivider, LinearLayout.LayoutParams(-1, dp(2)).apply {
-            leftMargin = dp(12); rightMargin = dp(12)
-        })
-        addGap(clockCard, 5)
-        val datePanel = column().apply {
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(2), dp(8), dp(2))
-            cameraDistance = dp(1800).toFloat()
+            setPadding(dp(10), dp(10), dp(10), dp(10))
         }
-        datePanel.addView(label(if (isEnglishHome) "DATE" else "تاریخ", 11f, gold, true, Gravity.CENTER))
-        dateView = label(homeDateText(), 16f, Color.WHITE, true, Gravity.CENTER)
-        datePanel.addView(dateView)
-        datePanel.addView(label(if (isEnglishHome) "Swipe to switch calendar" else "برای تغییر تقویم، به چپ یا راست بکش", 10f, muted, false, Gravity.CENTER))
+        styleHomeCard(clockCard, 23)
+        clockCard.addView(label(if (isEnglishHome) "YOUR TIME" else "زمانِ تو", 11f, homeAccentColor, true, Gravity.CENTER))
+        clockView = label("--:--", 35f, homeTextColor, true, Gravity.CENTER)
+        clockCard.addView(clockView)
+        dateView = label(homeDateText(), 12f, homeMutedColor, true, Gravity.CENTER)
+        clockCard.addView(dateView)
+        val calendarHint = label(if (isEnglishHome) "Swipe to change calendar" else "برای تغییر تقویم، بکش", 9f, homeMutedColor, false, Gravity.CENTER)
+        clockCard.addView(calendarHint)
         var datePanelAnimating = false
         val swipeDetector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: android.view.MotionEvent): Boolean = true
@@ -205,107 +304,115 @@ class MainActivity : Activity() {
                     kotlin.math.abs(e1.x - e2.x) > kotlin.math.abs(e1.y - e2.y)) {
                     datePanelAnimating = true
                     val direction = if (e2.x < e1.x) -1f else 1f
-                    val travel = (datePanel.width * 0.72f).coerceAtLeast(dp(120).toFloat())
-                    datePanel.animate().translationX(direction * travel).rotationY(direction * 38f)
-                        .scaleX(0.94f).alpha(0.65f).setDuration(170).withEndAction {
-                            showAlternateCalendar = !showAlternateCalendar
-                            dateView.text = homeDateText()
-                            datePanel.translationX = -direction * travel
-                            datePanel.rotationY = -direction * 38f
-                            datePanel.scaleX = 0.94f
-                            datePanel.alpha = 0.65f
-                            datePanel.animate().translationX(0f).rotationY(0f).scaleX(1f).alpha(1f)
-                                .setDuration(260)
-                                .setInterpolator(android.view.animation.DecelerateInterpolator())
-                                .withEndAction { datePanelAnimating = false }.start()
-                        }.start()
+                    clockCard.animate().translationX(direction * dp(26)).alpha(0.75f).setDuration(150).withEndAction {
+                        showAlternateCalendar = !showAlternateCalendar
+                        dateView.text = homeDateText()
+                        clockCard.translationX = -direction * dp(26)
+                        clockCard.animate().translationX(0f).alpha(1f).setDuration(220)
+                            .setInterpolator(android.view.animation.DecelerateInterpolator())
+                            .withEndAction { datePanelAnimating = false }.start()
+                    }.start()
                     return true
                 }
                 return false
             }
         })
-        datePanel.setOnTouchListener { _, event -> swipeDetector.onTouchEvent(event); true }
-        clockCard.addView(datePanel, matchWrap())
-        root.addView(clockCard, matchWrap())
-        addGap(root, 12)
+        clockCard.setOnTouchListener { _, event -> swipeDetector.onTouchEvent(event); true }
 
-        // Yoozi welcome panel temporarily removed; reserved for a future redesign.
+        greetingTitleView = label(if (isEnglishHome) "Hello, welcome!" else "سلام، خوش اومدی", 18f, homeTextColor, true, Gravity.CENTER)
+        greetingSubtitleView = label(
+            if (isEnglishHome) "Make today a little more meaningful." else "امروز رو با آرامش و تمرکز شروع کن.",
+            11f, homeMutedColor, false, Gravity.CENTER
+        )
+        val welcomeCard = column().apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            addView(label("✦", 19f, homeAccentColor, true, Gravity.CENTER))
+            addView(greetingTitleView)
+            addGap(this, 3)
+            addView(greetingSubtitleView)
+        }
+        styleHomeCard(welcomeCard, 23)
+        upperRow.addView(clockCard, LinearLayout.LayoutParams(0, dp(142), 1f))
+        upperRow.addView(spaceWidth(10))
+        upperRow.addView(welcomeCard, LinearLayout.LayoutParams(0, dp(142), 1f))
+        root.addView(upperRow)
+        addGap(root, 20)
 
-        root.addView(label("دسترسی سریع", 18f, Color.WHITE, true, Gravity.START))
-        root.addView(label("ابزارهایی برای نظم دادن به زمانت", 12f, muted, false, Gravity.START))
-        addGap(root, 12)
+        val sectionTitle = label(if (isEnglishHome) "QUICK ACCESS" else "دسترسی سریع", 15f, homeTextColor, true, Gravity.START)
+        root.addView(sectionTitle)
+        addGap(root, 10)
 
-        // Feature tiles with live active-item badges
-        val rowOne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val alarmTile = featureTile("⏰", "بیدارباش", "هشدارهای روزانه")
-        alarmTile.isClickable = true
-        alarmTile.isFocusable = true
+        fun addTileRow(leftTile: View, rightTile: View) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_LTR
+            }
+            row.addView(leftTile, LinearLayout.LayoutParams(0, dp(100), 1f))
+            row.addView(spaceWidth(12))
+            row.addView(rightTile, LinearLayout.LayoutParams(0, dp(100), 1f))
+            root.addView(row)
+        }
+
+        val alarmTile = featureTile("⏰", if (isEnglishHome) "Alarm" else "بیدارباش", if (isEnglishHome) "Wake-up alarms" else "هشدارهای روزانه")
         alarmTile.setOnClickListener { showAlarmScreen() }
-        val alarmTileFrame = FrameLayout(this)
-        alarmTileFrame.addView(alarmTile, FrameLayout.LayoutParams(-1, -1))
+        val alarmFrame = FrameLayout(this)
+        alarmFrame.addView(alarmTile, FrameLayout.LayoutParams(-1, -1))
         alarmHomeBadge = createHomeBadge()
-        alarmTileFrame.addView(alarmHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
+        alarmFrame.addView(alarmHomeBadge, FrameLayout.LayoutParams(dp(25), dp(25), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(5); marginEnd = dp(6)
         })
-        rowOne.addView(alarmTileFrame, LinearLayout.LayoutParams(0, dp(112), 1f))
-        rowOne.addView(spaceWidth(10))
-        val remindersTile = featureTile("📝", "یادآورها", "کارهای مهم")
-        remindersTile.isClickable = true
-        remindersTile.isFocusable = true
+
+        val remindersTile = featureTile("📝", if (isEnglishHome) "Reminders" else "یادآورها", if (isEnglishHome) "Important tasks" else "کارهای مهم")
         remindersTile.setOnClickListener { startActivity(Intent(this, ReminderActivity::class.java)) }
-        val remindersTileFrame = FrameLayout(this)
-        remindersTileFrame.addView(remindersTile, FrameLayout.LayoutParams(-1, -1))
+        val remindersFrame = FrameLayout(this)
+        remindersFrame.addView(remindersTile, FrameLayout.LayoutParams(-1, -1))
         reminderHomeBadge = createHomeBadge()
-        remindersTileFrame.addView(reminderHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
+        remindersFrame.addView(reminderHomeBadge, FrameLayout.LayoutParams(dp(25), dp(25), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(5); marginEnd = dp(6)
         })
-        rowOne.addView(remindersTileFrame, LinearLayout.LayoutParams(0, dp(112), 1f))
-        root.addView(rowOne)
-        addGap(root, 10)
+        addTileRow(alarmFrame, remindersFrame)
+        addGap(root, 12)
 
-        val rowTwo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val stopwatchTile = featureTile("⏱", "کرنومتر", "زمان‌سنج دقیق")
-        stopwatchTile.isClickable = true
-        stopwatchTile.isFocusable = true
-        stopwatchTile.setOnClickListener { showStopwatch() }
-        rowTwo.addView(stopwatchTile, LinearLayout.LayoutParams(0, dp(112), 1f))
-        rowTwo.addView(spaceWidth(10))
-        val medicationTile = featureTile("💊", "یادآور دارو", "زمان‌بندی داروها")
-        medicationTile.isClickable = true
-        medicationTile.isFocusable = true
+        val medicationTile = featureTile("💊", if (isEnglishHome) "Medication" else "یادآور دارو", if (isEnglishHome) "Medication schedule" else "زمان‌بندی داروها")
         medicationTile.setOnClickListener { startActivity(Intent(this, MedicationReminderActivity::class.java)) }
-        val medicationTileFrame = FrameLayout(this)
-        medicationTileFrame.addView(medicationTile, FrameLayout.LayoutParams(-1, -1))
+        val medicationFrame = FrameLayout(this)
+        medicationFrame.addView(medicationTile, FrameLayout.LayoutParams(-1, -1))
         medicationHomeBadge = createHomeBadge()
-        medicationTileFrame.addView(medicationHomeBadge, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.TOP or Gravity.END).apply {
+        medicationFrame.addView(medicationHomeBadge, FrameLayout.LayoutParams(dp(25), dp(25), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(5); marginEnd = dp(6)
         })
-        rowTwo.addView(medicationTileFrame, LinearLayout.LayoutParams(0, dp(112), 1f))
-        root.addView(rowTwo)
-        addGap(root, 10)
 
-        val rowThree = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val assistant = featureTile("🎙", "دستیار صوتی یوزی", "به‌زودی با فرمان صوتی")
-        rowThree.addView(assistant, LinearLayout.LayoutParams(0, dp(112), 1f))
-        rowThree.addView(spaceWidth(10))
-        val worldClockTile = featureTile("🌍", "ساعت جهانی", "زمان شهرها")
-        worldClockTile.isClickable = true
-        worldClockTile.isFocusable = true
+        val stopwatchTile = featureTile("⏱", if (isEnglishHome) "Stopwatch" else "کرنومتر", if (isEnglishHome) "Precision timer" else "زمان‌سنج دقیق")
+        stopwatchTile.setOnClickListener { showStopwatch() }
+        addTileRow(medicationFrame, stopwatchTile)
+        addGap(root, 12)
+
+        val worldClockTile = featureTile("🌍", if (isEnglishHome) "World clock" else "ساعت جهانی", if (isEnglishHome) "Time around the world" else "زمان شهرها")
         worldClockTile.setOnClickListener { startActivity(Intent(this, WorldClockActivity::class.java)) }
-        rowThree.addView(worldClockTile, LinearLayout.LayoutParams(0, dp(112), 1f))
-        root.addView(rowThree)
-        addGap(root, 22)
+        val yooziTile = featureTile("🎙", if (isEnglishHome) "Yoozi assistant" else "دستیار صوتی یوزی", if (isEnglishHome) "Voice features coming soon" else "به‌زودی با فرمان صوتی")
+        addTileRow(worldClockTile, yooziTile)
+        addGap(root, 20)
 
-        root.addView(label("طراحی اولیه • نسخه در حال توسعه", 11f, muted, false, Gravity.CENTER))
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        footer.addView(label("VERSION 1.0", 9f, homeAccentColor, true, Gravity.START), LinearLayout.LayoutParams(0, -2, 1f))
+        footer.addView(label(if (isEnglishHome) "TimeMate • Your time, your life" else "TimeMate  •  لحظه‌ها برای تو", 10f, homeMutedColor, false, Gravity.END))
+        root.addView(footer)
+
         scroll.addView(root)
         homeScreen = scroll
         setContentView(scroll)
+        clockHandler.removeCallbacks(clockTick)
         clockHandler.post(clockTick)
         updateHomeBadges()
         requestNotificationPermissionIfNeeded()
         AlarmScheduler.scheduleAll(this)
     }
-
 
     override fun onResume() {
         super.onResume()
@@ -1060,7 +1167,7 @@ class MainActivity : Activity() {
     private fun updateHomeDateAndLanguage() {
         if (::languageToggleView.isInitialized) languageToggleView.text = if (isEnglishHome) "EN" else "FA"
         if (::dateView.isInitialized) dateView.text = homeDateText()
-        if (::clockView.isInitialized) clockView.text = displayDigits(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()))
+        if (::clockView.isInitialized) clockView.text = displayDigits(SimpleDateFormat("HH:mm", Locale.US).format(Date()))
         updateHomeBadges()
     }
 
@@ -1558,13 +1665,28 @@ class MainActivity : Activity() {
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            setBackground(rounded(surface, 18))
-            val iconView = label(icon, if (wide) 30f else 25f, gold, false, Gravity.CENTER)
-            addView(iconView, LinearLayout.LayoutParams(dp(48), -1))
-            val texts = column()
-            texts.addView(label(title, 14f, Color.WHITE, true, Gravity.START))
-            texts.addView(label(subtitle, 11f, muted, false, Gravity.START))
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                setColor(homeSurfaceColor)
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), homeStrokeColor)
+            }
+            elevation = dp(if (isLightHome) 8 else 7).toFloat()
+            translationZ = dp(1).toFloat()
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            clipToOutline = false
+            if (Build.VERSION.SDK_INT >= 28) {
+                setOutlineAmbientShadowColor(if (isLightHome) Color.rgb(145, 155, 171) else Color.BLACK)
+                setOutlineSpotShadowColor(if (isLightHome) Color.rgb(120, 132, 150) else Color.BLACK)
+            }
+            isClickable = true
+            isFocusable = true
+            val iconView = label(icon, if (wide) 27f else 24f, homeAccentColor, false, Gravity.CENTER)
+            addView(iconView, LinearLayout.LayoutParams(dp(43), -1))
+            val texts = column().apply { gravity = Gravity.CENTER_VERTICAL }
+            texts.addView(label(title, 13f, homeTextColor, true, Gravity.START))
+            texts.addView(label(subtitle, 10f, homeMutedColor, false, Gravity.START))
             addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
         }
 
