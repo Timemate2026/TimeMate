@@ -212,10 +212,26 @@ class MainActivity : Activity() {
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            // The content area starts below the status bar/camera cutout. 38dp is approximately 1cm.
+            // A 38dp visual gap is kept below the system bars/camera cutout.
             setPadding(dp(22), dp(38), dp(22), dp(18))
             setBackgroundColor(homeBgColor)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val topInset = if (Build.VERSION.SDK_INT >= 30) {
+                insets.getInsets(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.displayCutout()).top
+            } else {
+                @Suppress("DEPRECATION")
+                insets.systemWindowInsetTop
+            }
+            val bottomInset = if (Build.VERSION.SDK_INT >= 30) {
+                insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+            } else {
+                @Suppress("DEPRECATION")
+                insets.systemWindowInsetBottom
+            }
+            view.setPadding(dp(22), topInset + dp(38), dp(22), bottomInset + dp(18))
+            insets
         }
 
         // Header: brand on the left, a bare three-line menu on the right.
